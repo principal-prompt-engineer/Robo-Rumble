@@ -18,6 +18,6 @@ function frame(ts){
   requestAnimationFrame(frame);
 }
 buildWorld(true);
-loadRobotSheet();
+loadRobotSheet();loadArt();
 if(IS_TOUCH)joinDevice('touch');
 requestAnimationFrame(frame);

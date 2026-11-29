@@ -2,6 +2,7 @@
 function startRound(next){   // next=true: another round of the same series (keeps totals)
   const hum=slots.filter(Boolean);
   if(!hum.length)return;
+  if(isTeam()){startTeamRound(hum);return;}   // Team up: a separate, simple flow (below); the competitive path is untouched
   if(!next){series.n=CFG.series;series.round=1;series.totals={};series.pts={};}
   buildWorld(true);
   const m=curMode(),aiN=clamp(CFG.ai,0,MAX_PLAYERS-hum.length);
@@ -24,6 +25,47 @@ function startRound(next){   // next=true: another round of the same series (kee
   m.start();for(const c of players)c.prog=m.progress(c);
   if(IS_TOUCH)document.getElementById('touch').style.visibility='visible';
 }
+/* ---------- Team up: the shell only knows "this mode runs the Team Time loop until it says done" ----------
+   Robots in the round: every human, then helper robots (CPU slots) up to at least four (Team Time's newRoles does that).
+   No countdown, no results table, no series points: the Team Time win overlay is the results screen, and a button press (or Back) returns to the lobby. */
+function startTeamRound(hum){
+  const m=curMode(),total=Math.max(4,hum.length),used=new Set(hum.map(p=>p.slot)),free=[];
+  for(let i=0;i<6;i++)if(!used.has(i))free.push(i);      // helper colours: unused player colours first, never the white/pink ones (the sheet recolour only handles hues)
+  const mk=(human,ci,extra)=>Object.assign({human,dev:null,slot:-1,tag:'CPU',label:'Helper',profName:'',lv:-1,assist:0,ci,color:COLORS[ci%8],score:0,prog:0,lastT:0,finished:false,finT:0,inv:0,out:false,team:-1,skill:1,wob:0,pose:'idle',poseT:0,poseAge:0,fx:[],g:null,lookDir:null},extra);
+  players=hum.slice().sort((a,b)=>a.slot-b.slot).map(p=>mk(true,p.slot,{dev:p.dev,slot:p.slot,tag:'P'+(p.slot+1),label:p.name?'P'+(p.slot+1)+' '+p.name:'Player '+(p.slot+1),profName:p.name,lv:p.lv}));
+  for(let k=0;players.length<total;k++)players.push(mk(false,free[k%free.length],{label:'Helper '+(k+1)}));
+  if(m.playlist)m.pos=0;
+  state='play';roundT=0;doneT=0;cdT=0;holdMsg='';firstFinT=null;results=null;roundSaved=false;set.open=false;graceT=0;
+  try{flushEdges();m.start();}
+  catch(e){   // Team Time must never take Robo Jam down with it: back to the lobby with a note
+    if(typeof console!=='undefined')console.error('Team game failed to start:',e);
+    toLobby();lobbyMsg='That game could not start';lobbyMsgT=4;return;
+  }
+  if(IS_TOUCH)document.getElementById('touch').style.visibility='visible';
+}
+function stopTeam(){if(typeof TT==='object'&&TT&&TT.active){try{TT.stop();}catch(e){}}}
+function teamUpdate(m,dt){
+  if(state!=='play')return;
+  const miss=missingDevice();
+  if(miss){openPause('kb','Controller disconnected: '+miss);return;}
+  roundT+=dt;
+  let done=false;
+  try{done=m.tick(dt);}catch(e){if(typeof console!=='undefined')console.error('Team game error:',e);done=true;}
+  if(done)finishTeamRound();
+}
+function finishTeamRound(){
+  const won=!!(TT&&TT.won);
+  if(won)for(const c of players)if(c.human&&c.profName)getProf(c.profName).team++;   // the one optional counter: team games won together (no points, no ranks)
+  saveProfiles();
+  const m=curMode();
+  if(m.playlist&&m.pos+1<m.list.length){   // a playlist: straight on to the next game with the same robots
+    m.pos++;roundT=0;try{flushEdges();m.start();return;}catch(e){if(typeof console!=='undefined')console.error('Next team game failed to start:',e);}
+  }
+  const wasList=!!m.playlist;
+  toLobby();
+  if(wasList){lobbyMsg='All '+m.list.length+' games played: what a team!';lobbyMsgT=5;return;}
+  if(won){lobbyMsg=(CFG.style==='play'?'Playground game won':'Team game won')+': well done, everybody!';lobbyMsgT=4;}
+}
 function missingDevice(){
   for(const c of players)if(c.human&&!devAlive(c.dev))return c.label+' ('+devLabel(c.dev)+')';
   return '';
@@ -32,6 +74,7 @@ function missingDevice(){
 /* ---------- one fixed 1/60 s step ---------- */
 function update(dt){
   const m=curMode();
+  if(m.kind==='team'){teamUpdate(m,dt);return;}
   if(state==='count'){
     const miss=missingDevice();
     if(miss){holdMsg='Waiting for '+miss+'...';return;}   // countdown holds while a joined device is missing

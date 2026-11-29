@@ -26,15 +26,27 @@ const S=id=>SETTINGS.find(x=>x.id===id);
 const anyNamed=()=>slots.some(p=>p&&p.name)||players.some(c=>c.human&&c.profName);   // is there any saved name the setting could show?
 const liveSettings=()=>SETTINGS.filter(x=>x.live);
 /* round options: shown on the lobby (a player reaches them by moving up from their Name row) and in Settings > Game */
+const STYLES=()=>['compete'].concat(TEAM_MODES.length?['team']:[],PLAY_MODES.length?['play']:[]);
+const teamAvailable=()=>STYLES().length>1;
 const ROW={
- game:{label:'Game',val:()=>curMode().name,adj:d=>{CFG.mode=(CFG.mode+d+MODES.length)%MODES.length;saveCfg();buildWorld(true);}},
- length:{label:'Length',val:()=>lenOf(curMode()).n,adj:d=>{const m=curMode();CFG.len[m.id]=(clamp(CFG.len[m.id]!=null?CFG.len[m.id]:m.lenDef,0,m.lens.length-1)+d+m.lens.length)%m.lens.length;saveCfg();buildWorld(true);}},
- rounds:{label:'Rounds',val:()=>CFG.series===1?'1 (single round)':'Best of '+CFG.series+' (running totals)',adj:d=>{CFG.series=cyc(SERIES,CFG.series,d);saveCfg();}},
- screen:S('screen'),map:S('map'),
- cpu:{label:'CPU players',val:()=>String(Math.min(CFG.ai,maxAI())),adj:d=>{CFG.ai=clamp(Math.min(CFG.ai,maxAI())+d,0,maxAI());saveCfg();}}};
+ style:{note:'Compete: everybody plays on their own stage. Team up: one team, one goal. Playground: school games for everybody.',label:'Play style',val:()=>CFG.style==='team'?'Team up: everybody together':(CFG.style==='play'?'Playground: school games':'Compete: robots against each other'),adj:d=>{
+    const L=STYLES();if(L.length<2)return;
+    const old=lobbyRows().length,idx=slots.map(q=>q&&q.row<0?q.row+old:null);      // where each player's cursor is, counted from the first option row
+    CFG.style=L[(L.indexOf(CFG.style)+(d<0?-1:1)+L.length)%L.length];saveCfg();buildWorld(true);
+    const nl=lobbyRows().length;slots.forEach((q,k)=>{if(q&&idx[k]!=null)q.row=Math.min(idx[k],nl-1)-nl;});   // the other style has a different number of rows: keep every cursor on a row that exists
+  }},
+ game:{note:()=>(curMode().desc||curMode().blurb||'').split(/(?<=[.!?])\s/)[0],label:'Game',val:()=>curMode().name,adj:d=>{
+    if(isTeam()){const pl=CFG.style==='play',L=pl?PLAY_MODES:TEAM_MODES,k=pl?'pmode':'tmode';CFG[k]=(CFG[k]+d+L.length)%L.length;saveCfg();buildWorld(true);return;}
+    CFG.mode=(CFG.mode+d+MODES.length)%MODES.length;saveCfg();buildWorld(true);}},
+ length:{note:'How long one round lasts.',def:()=>{const m=curMode();return CFG.len[m.id]==null||CFG.len[m.id]===m.lenDef;},label:'Length',val:()=>lenOf(curMode()).n,adj:d=>{const m=curMode();CFG.len[m.id]=(clamp(CFG.len[m.id]!=null?CFG.len[m.id]:m.lenDef,0,m.lens.length-1)+d+m.lens.length)%m.lens.length;saveCfg();buildWorld(true);}},
+ rounds:{note:'Best of 3 or 5 adds the points up over several rounds.',def:()=>CFG.series===5,label:'Rounds',val:()=>CFG.series===1?'1 (single round)':'Best of '+CFG.series+' (running totals)',adj:d=>{CFG.series=cyc(SERIES,CFG.series,d);saveCfg();}},
+ screen:Object.assign({},S('screen'),{def:()=>CFG.screen==='vertical',note:'Side by side gives every robot a tall column, stacked gives rows, grid fills a block.'}),map:Object.assign({},S('map'),{def:()=>CFG.map==='off',note:'A standings bar shows how far each robot is.'}),
+
+ cpu:{note:'Computer robots fill the empty seats.',def:()=>CFG.ai===3,label:'CPU players',val:()=>String(Math.min(CFG.ai,maxAI())),adj:d=>{CFG.ai=clamp(Math.min(CFG.ai,maxAI())+d,0,maxAI());saveCfg();}}};
 const modeOptions=()=>(curMode().options?curMode().options():[]);
-const lobbyRows=()=>[ROW.game,ROW.length,ROW.rounds,ROW.screen,ROW.map,ROW.cpu].concat(modeOptions().filter(o=>o.lobby));
-const gameRows=()=>[ROW.game,ROW.length,ROW.rounds,ROW.cpu].concat(modeOptions());
+/* Team up shows only Play style and Game: no length, rounds, split screen, map or CPU count (one shared screen, helper robots fill to four, no series) */
+const lobbyRows=()=>(teamAvailable()?[ROW.style]:[]).concat(isTeam()?[ROW.game]:[ROW.game,ROW.length,ROW.rounds,ROW.cpu].concat(modeOptions().filter(o=>o.lobby),[ROW.screen,ROW.map]));   // grouped: GAME rows first, then DISPLAY
+const gameRows=()=>(teamAvailable()?[ROW.style]:[]).concat(isTeam()?[ROW.game]:[ROW.game,ROW.length,ROW.rounds,ROW.cpu].concat(modeOptions()));
 function optionsChanged(){   // changing shared options clears every Ready so nobody is rushed into a round they did not agree to
   let any=false;for(const q of slots)if(q&&q.ready){q.ready=false;any=true;}
   graceT=0;if(any){lobbyMsg='Round options changed: ready up again';lobbyMsgT=3;}
@@ -60,8 +72,8 @@ function lobbyNav(p,act){
   if(p.wheel){wheelNav(p,act);return;}
   if(p.ready){if(act==='back'||act==='ok'){p.ready=false;graceT=0;}return;}   // un-ready cancels a pending start
   const o=nameOptions();
-  if(act==='up'){leaveNameRow(p);p.row=Math.max(-lobbyRows().length,p.row-1);return;}
-  if(act==='down'){leaveNameRow(p);p.row=Math.min(2,p.row+1);return;}
+  if(act==='up'){leaveNameRow(p);p.row=Math.max(-lobbyRows().length,p.row-1);if(isTeam()&&p.row===1)p.row=0;return;}   // Team up has no per-player Level
+  if(act==='down'){leaveNameRow(p);p.row=Math.min(2,p.row+1);if(isTeam()&&p.row===1)p.row=2;return;}
   if(p.row<0){                                   // shared round options (the rows from lobbyRows())
     const rows=lobbyRows(),r=rows[Math.max(0,p.row+rows.length)];
     if(act==='left'){r.adj(-1);optionsChanged();}
@@ -71,7 +83,7 @@ function lobbyNav(p,act){
   }
   if(p.row===0){
     if(act==='left'||act==='right'){p.nameSel=(p.nameSel+(act==='left'?o.length-1:1))%o.length;applyNameSel(p);}
-    else if(act==='ok'){if(p.nameSel===o.length-1)p.wheel={text:'',ch:0};else p.row=1;}
+    else if(act==='ok'){if(p.nameSel===o.length-1)p.wheel={text:'',ch:0};else p.row=isTeam()?2:1;}
     else if(act==='back')leaveSlot(p);
   }else if(p.row===1){
     if(act==='left')p.lv=(p.lv+LEVELS.length-1)%LEVELS.length;
@@ -80,7 +92,7 @@ function lobbyNav(p,act){
     else if(act==='back')p.row=0;
   }else{
     if(act==='ok'){if(canReady(p)){p.ready=true;graceT=0;}}
-    else if(act==='back')p.row=1;
+    else if(act==='back')p.row=isTeam()?0:1;
   }
 }
 function wheelNav(p,act){
@@ -114,6 +126,7 @@ function toLobby(){
   state='lobby';players=[];results=null;holdMsg='';firstFinT=null;roundSaved=false;set.open=false;graceT=0;
   for(const p of slots)if(p){p.ready=false;p.wheel=null;p.row=2;}
   if(IS_TOUCH&&!slotOf('touch'))joinDevice('touch');
+  stopTeam();
   buildWorld(true);
   document.getElementById('touch').style.visibility='hidden';
 }
@@ -141,7 +154,7 @@ function buildPanel(cat,maxW){
     if(!profiles.order.length)info('None yet. Pick "+ New" in the lobby to create one.',THEME.dim,13);
     for(const n of profiles.order){
       const p=getProf(n),key='del:'+n;
-      item(n+'   '+p.rounds+' rounds, '+p.pts+' pts, '+p.overall+' wins',set.confirm===key?'Press again to delete':'Delete',()=>{
+      item(n+'   '+p.rounds+' rounds, '+p.pts+' pts, '+p.overall+' wins'+(p.team?', '+p.team+' team and playground games won':''),set.confirm===key?'Press again to delete':'Delete',()=>{
         if(set.confirm===key){deleteName(n);set.confirm=null;}else{set.confirm=key;set.confirmT=3;}
       },key,false);
     }
@@ -221,7 +234,7 @@ function openPause(dev,msg){
   for(const k in touch)touch[k]=0;
 }
 function resume(){state=pausePrev;pauseMsg='';pauseView='menu';}
-function pauseItems(){return ['Resume','Settings','Quit to lobby'];}
+function pauseItems(){return ['Resume','Settings','How to play','Quit to lobby'];}
 function pauseNav(act){
   if(pauseView==='settings'){                       // in-game settings: the live subset of SETTINGS, changes apply at once
     const it=liveSettings(),n=it.length;
@@ -232,13 +245,16 @@ function pauseNav(act){
     else if(act==='back'||act==='esc'||act==='menu'||act==='pause')pauseView='menu';
     return;
   }
+  if(pauseView==='help'){if(act==='back'||act==='ok'||act==='esc'||act==='menu'||act==='pause')pauseView='menu';return;}
   if(act==='esc'||act==='menu'||act==='pause'){resume();return;}
-  if(act==='up')pauseCur=(pauseCur+2)%3;
-  else if(act==='down')pauseCur=(pauseCur+1)%3;
+  const PN=pauseItems().length;
+  if(act==='up')pauseCur=(pauseCur+PN-1)%PN;
+  else if(act==='down')pauseCur=(pauseCur+1)%PN;
   else if(act==='back')resume();
   else if(act==='ok'){
     if(pauseCur===0)resume();
     else if(pauseCur===1){pauseView='settings';pauseSetCur=0;pauseSetScroll=0;}
+    else if(pauseCur===2)pauseView='help';
     else toLobby();
   }
 }

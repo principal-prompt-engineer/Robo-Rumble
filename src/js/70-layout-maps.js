@@ -23,7 +23,7 @@ function layoutPanes(){
   if(!list.length)return [{x:0,y:0,w:VW,h:VH,list:[],focus:null,c:null}];
   const one=c=>({x:0,y:0,w:VW,h:VH,list:[c],focus:c.human?c:null,c});
   if(list.length===1)return [one(list[0])];
-  let scr=CFG.screen;if(scr==='vertical'&&VW<VH*.75)scr='horizontal';   // tall phone screen: columns would be too thin
+  let scr=(G.game&&G.game.screen&&state!=='lobby')?G.game.screen:CFG.screen;if(scr==='vertical'&&VW<VH*.75)scr='horizontal';   // a game can ask for a layout (Ski Slalom: tall columns)   // tall phone screen: columns would be too thin
   const n=list.length,d=splitDims(n,scr),ch=VH/d.rows,out=[];
   list.forEach((c,i)=>{
     const r=Math.floor(i/d.cols),inRow=Math.min(d.cols,n-r*d.cols),cw=VW/inRow;

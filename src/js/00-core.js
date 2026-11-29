@@ -18,7 +18,7 @@ const BUILD_STAMP='unknown'; // BUILD_STAMP
 const BUILD_VERSION=1; // BUILD_VERSION
 function buildLabel(){return BUILD_STAMP==='unknown'?'Build unknown (v'+BUILD_VERSION+')':'Build '+BUILD_STAMP;}
 
-const APP_ID='roboJam', APP_TITLE='ROBO JAM', APP_TAGLINE='Four robots. Six challenges. One Robot of the Month!';
+const APP_ID='roboJam', APP_TITLE='ROBO JAM', APP_TAGLINE='Four robots. Loads of challenges. One Robot of the Month!';
 const cv=document.getElementById('c'), ctx=cv.getContext('2d');
 let VW=0,VH=0,DPR=1;
 function resize(){DPR=Math.min(devicePixelRatio||1,2);VW=innerWidth;VH=innerHeight;cv.width=VW*DPR;cv.height=VH*DPR;}
@@ -56,7 +56,9 @@ const SERIES=[1,3,5], TOUCH_MODES=['buttons','stick'];
 const SCREEN_NAMES={vertical:'Side by side (one column per robot)',horizontal:'Stacked (one row per robot)',grid:'Grid (2 x 2)'};
 const MAP_NAMES={off:'No standings bar',vertical:'Vertical standings bar',horizontal:'Horizontal standings bar'};
 const SCOPE_NAMES={pane:'One per player pane',shared:'One shared map'};
-const CFG=Object.assign({mode:0,len:{},opt:{},series:5,ai:3,screen:'vertical',map:'off',mapScope:'pane',mapPos:'auto',mapPosPane:'auto',ident:'both',names:true,touchMode:'buttons',keys:{},debug:false,padLayout:'auto',sound:true,hud:1},lsGet(LS_CFG,{}));
+const CFG=Object.assign({mode:0,style:'compete',tmode:0,pmode:0,len:{},opt:{},series:5,ai:3,screen:'vertical',map:'off',mapScope:'pane',mapPos:'auto',mapPosPane:'auto',ident:'both',names:true,touchMode:'buttons',keys:{},debug:false,padLayout:'auto',sound:true,hud:1},lsGet(LS_CFG,{}));
+if(CFG.style!=='team'&&CFG.style!=='play')CFG.style='compete';   // Play style: 'compete' = the minigames, 'team' = the cooperative Team Time games (CFG.tmode = which one)
+CFG.tmode=Math.max(0,CFG.tmode|0);CFG.pmode=Math.max(0,CFG.pmode|0);
 if(SCREENS.indexOf(CFG.screen)<0)CFG.screen='vertical';
 if(MAPS.indexOf(CFG.map)<0)CFG.map='off';
 if(SCOPES.indexOf(CFG.mapScope)<0)CFG.mapScope='pane';

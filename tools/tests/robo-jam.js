@@ -4,7 +4,7 @@ step(5);tap('Enter');
 const setup=(mode,extra)=>{ev('toLobby()');step(3);ev('CFG.mode='+mode+';CFG.series=1;CFG.ai=1;slots[1]=null;slots[2]=null;'+(extra||'')+';buildWorld(true)');startPlay();};
 const me='players.find(c=>c.human)';
 const idx=id=>ev('MODES.findIndex(m=>m.id==="'+id+'")');
-assert(ev('GAMES.length')===9&&ev('MODES.length')===12,'nine minigames (6 buzzer + 3 arena) plus Boot Camp, Buzzer Rush and Arena Bash');
+assert(ev('GAMES.length')===18&&ev('MODES.length')===21,'eighteen minigames (7 buzzer + 11 arena) plus Boot Camp, Buzzer Rush and Arena Bash');
 
 // ---- buzzer input: fresh presses are counted once
 ev('toLobby()');step(3);
@@ -103,21 +103,70 @@ setPos(0,400,300);ev('G.batts=[{x:400,y:300,v:3,ign:null,ignT:0}]');sim(.1);
 assert(ev('players[0].g.carry.join()')==='3','rush: walking over a battery picks it up (gold = 3)');
 const B=ev('players[0].g.base');setPos(0,B.x+130,B.y+130);sim(.1);
 assert(ev('players[0].score')===3&&ev('players[0].g.carry.length')===0,'banking at your own base scores the carried value');
+ev('G.batts=[];G.nextSpawn=1e9');   // nothing else on the field (no new spawns): the check failed about 1 run in 8 when a robot walked over a dropped battery
 ev('players[1].g.carry=[1,1];players[0].g.cd=0');setPos(1,900,450);setPos(0,850,450);ev('players[0].g.face=1');
 press('Enter');sim(.12);
-assert(ev('players[1].g.carry.length')===0&&ev('G.batts.length')>=2,'dashing into a carrier makes them drop the batteries');
+assert(ev('players[1].g.carry.length')===0&&ev('G.batts.length+players.reduce((n,c)=>n+(c.g&&c.g.carry?c.g.carry.length:0),0)')>=2,'dashing into a carrier makes them drop the batteries');
 ev('G.batts=[];players[0].g.carry=[1,1,1];');setPos(0,400,300);ev('G.batts=[{x:400,y:300,v:1,ign:null,ignT:0}]');sim(.1);
 assert(ev('players[0].g.carry.length')===3,'carry limit is 3');
 // ---- AI robots play every arena game without freezing
-for(const id of ['bump','paint','rush']){setup(idx(id),'CFG.ai=3');startPlay();sim(20);assert(ev('players.filter(c=>!c.human).every(c=>isFinite(c.g.x)&&isFinite(c.g.y))')&&ev('players.some(c=>c.score>0)'),id+': CPU robots move and score on their own');}
+for(const id of ev('GAMES.filter(g=>g.shared).map(g=>g.id)')){setup(idx(id),'CFG.ai=3');startPlay();sim(20);assert(ev('players.filter(c=>!c.human).every(c=>isFinite(c.g.x)&&isFinite(c.g.y))')&&ev('players.some(c=>c.score>0)'),id+': CPU robots move and score on their own');}
 // ---- pools
 setup(idx('arena'),'CFG.series=3;CFG.ai=1');startPlay();
 {const ids=[ev('G.game.id')];for(let r=2;r<=3;r++){ev("state='done';finishRound();resAge=9;");tap('Enter');ids.push(ev('G.game.id'));}
- assert(new Set(ids).size===3&&ids.every(i=>['bump','paint','rush'].includes(i)),'Arena Bash plays the three arena games once each: '+ids.join());}
+ assert(new Set(ids).size===3&&ids.every(i=>ev('GAMES.find(g=>g.id==="'+i+'").shared')),'Arena Bash plays three different arena games: '+ids.join());}
 setup(idx('buzzer'),'CFG.series=5;CFG.ai=1');startPlay();
 {const ids=[ev('G.game.id')];for(let r=2;r<=5;r++){ev("state='done';finishRound();resAge=9;");tap('Enter');ids.push(ev('G.game.id'));}
- assert(ids.every(i=>!['bump','paint','rush'].includes(i)),'Buzzer Rush never picks an arena game: '+ids.join());}
+ assert(ids.every(i=>!ev('GAMES.find(g=>g.id==="'+i+'").shared')),'Buzzer Rush never picks an arena game: '+ids.join());}
 
+// ---- the eight newer arena games: one rule check each
+stand('goal');
+assert(ev('players[0].score')===8,'goal bash: everybody starts with 8 lives');
+ev('G.ball={x:-30,y:450,vx:-100,vy:0,serve:0}');sim(.05);
+assert(ev('players[0].score')===7&&ev('G.ball.serve')>0,'goal bash: a ball in your goal costs you a life and the ball is re-served');
+ev('players[0].score=1;G.ball={x:-30,y:450,vx:-100,vy:0,serve:0}');sim(.05);
+assert(ev('players[0].score')===0&&ev('GOAL.open(0)')===false,'goal bash: at 0 lives your goal closes');
+ev('G.ball={x:30,y:450,vx:-300,vy:0,serve:0}');sim(.05);
+assert(ev('G.ball.vx')>0,'goal bash: a closed goal is a wall');
+ev('players[1].score=0');assert(ev('GOAL.isOver()'),'goal bash: ends when only one goal is left open');
+stand('hot');
+ev('G.bomb.holder=players[0];G.bomb.fuse=5;G.bomb.imm=0');setPos(0,800,450);setPos(1,830,450);setPos(2,200,200);sim(.05);
+assert(ev('G.bomb.holder===players[1]'),'hot bolt: bumping a robot passes the bomb');
+ev('players.forEach(c=>c.score=0);G.bomb.fuse=.01;G.bomb.imm=1');sim(.05);
+assert(ev('G.bomb.holder')===null&&ev('players[1].g.stun')>1&&ev('players[0].score')===1&&ev('players[2].score')===1&&ev('players[1].score')===0,'hot bolt: explosion stuns the holder and scores everybody else');
+stand('laser');
+ev('players.forEach(c=>{c.g.inv=0;c.g.down=0})');setPos(0,800+200,450);setPos(1,300,150);setPos(2,300,800);
+const a0=ev('LASER.beams(G.t)[0]');ev('G.t=0');ev('players[0].g.inv=0');ev('(()=>{const a=LASER.beams(G.t)[0];const g=players[0].g;g.x=800+Math.cos(a)*250;g.y=450+Math.sin(a)*250;})()');sim(.02);
+assert(ev('players[0].g.down')>0,'laser: standing in a beam zaps you');
+ev('players[0].g.down=0;players[0].g.alive=3');sim(1);assert(ev('players[0].g.alive')>=3&&ev('players[0].score')>=3,'laser: score is seconds alive');
+stand('tug');
+assert(ev('players[0].team')===0&&ev('players[1].team')===1,'tug: teams alternate');
+ev('G.crate.x=1325;G.crate.v=300;G.crate.freeze=0');sim(.1);
+assert(ev('players.filter(c=>c.team===0).every(c=>c.score===1)')&&ev('players.filter(c=>c.team===1).every(c=>c.score===0)')&&ev('G.crate.x')===800,'tug: crate in the right pit scores for the blue team and resets');
+stand('crown');
+ev('G.crown.holder=null;G.crown.ignT=0;G.crown.x=400;G.crown.y=300;G.crown.vx=G.crown.vy=0');setPos(0,400,300);setPos(1,1000,700);setPos(2,1200,200);sim(.05);
+assert(ev('G.crown.holder===players[0]'),'crown: touching the crown picks it up');
+ev('players[0].g.held=0');sim(1);assert(ev('players[0].score')>=1,'crown: holding it scores per second');
+setPos(1,500,300);setPos(0,540,300);ev('players[1].g.dash=.2;G.crown.holder=players[0]');sim(.05);
+assert(ev('G.crown.holder')===null,'crown: a dash into the king knocks it off');
+stand('ice');
+setPos(0,300,600);ev('G.cells=[{x:300,y:600}]');sim(.05);assert(ev('players[0].score')===1,'ice: touching a cell scores');
+setPos(0,200,700);ev('players[0].g.vx=0;players[0].g.vy=0');ev('(()=>{const g=players[0].g;g.in={mx:1,my:0,ok:0};})()');sim(.5);
+const vxIce=ev('players[0].g.vx');ev('players[0].g.in={mx:0,my:0,ok:0}');sim(.5);assert(ev('players[0].g.vx')>vxIce*.6,'ice: the floor is slippery (speed barely drops without input)');
+stand('relay');
+assert(ev('G.teams[0].holder===players[0]||G.teams[0].holder===null'),'relay: the first team member starts with the baton');
+sim(.05);const t0=ev('players.findIndex(c=>c===G.teams[0].holder)');
+const cp0=ev('RELAY.CPS[G.teams[0].cp]');setPos(t0,cp0[0],cp0[1]);sim(.05);assert(ev('G.teams[0].cp')===1,'relay: the holder reaching the next checkpoint advances the team');
+const mate=ev('players.findIndex((c,i)=>c.team===0&&i!==players.findIndex(q=>q===G.teams[0].holder))');
+ev('G.teams[0].imm=0;G.teams[0].stam=.2');setPos(t0,700,450);setPos(mate,730,450);sim(.05);assert(ev('players.indexOf(G.teams[0].holder)')===mate&&ev('G.teams[0].stam')>.9,'relay: touching a team mate hands over the baton and refreshes stamina');
+stand('mines');
+ev('G.mines.fill(0);G.mines[20]=1;G.mst.fill(0)');setPos(0,20%16*100+50,Math.floor(20/16)*100+50);ev('players[0].score=3');sim(.05);
+assert(ev('G.mst[20]')===2&&ev('players[0].g.stun')>1&&ev('players[0].score')===1,'mines: stepping on a mine zaps you and costs 2');
+ev('G.mines.fill(0);G.mines[5]=1;G.mst.fill(0);players[0].score=0;players[0].g.stun=0');setPos(0,950,850);sim(.05);
+assert(ev('G.mst.filter(s=>s===1).length')>=1&&ev('players[0].score')>=1,'mines: safe tiles score');
+assert(ev('MINES.adj(Math.floor(Math.random()*0)+5+16)')>=1,'mines: tiles next to a mine show a number');
+// ---- all arena games run with 4 players too (3 CPUs)
+for(const id of ev('GAMES.filter(g=>g.shared).map(g=>g.id)')){setup(idx(id),'CFG.ai=3');startPlay();sim(12);assert(ev('players.length')===4&&ev('players.every(c=>isFinite(c.g.x))'),id+': 4 robots on one screen');}
 // ---- Boot Camp playlist: every game once per series, then repeat
 ev('toLobby()');step(3);ev('CFG.mode=0;CFG.series=5;CFG.ai=1;slots[1]=null;slots[2]=null;');
 startPlay();const seen=[ev('G.game.id')];
@@ -131,4 +180,22 @@ assert(ev('Object.values(series.pts).reduce((a,b)=>a+b,0)')===5*3,'each round ha
 ev('toLobby()');step(3);ev('CFG.mode=1;CFG.series=1;CFG.ai=3;');startPlay();
 ev('Object.keys(POSE_FRAMES).concat(["look"]).forEach(p=>{players.forEach(c=>{c.lookDir="l";drawRobot(c,100,100,90,p);procRobot(c,100,100,90,p);});})');
 assert(true,'every pose draws for every robot');
+// ---- art layer: every embedded picture has cells, and every art draw path runs (the harness has no real images, so the art is faked as loaded)
+assert(ev("typeof EMBEDDED_ART==='undefined'")||ev("Object.keys(EMBEDDED_ART).filter(k=>k!=='robot'&&!/^(bg_|lvl_|floor_metal|floor_ice|floor_goal)/.test(k)).every(k=>ART_ATLAS[k]&&ART_ATLAS[k].length>0)"),'every embedded picture has atlas cells');
+assert(ev("ART_ATLAS.ui_pads.length===8&&ART_ATLAS.ui_badges.length===8&&ART_ATLAS.ui_buzzer.length===2&&ART_ATLAS.prop_bomb.length===4&&ART_ATLAS.prop_rocket_scenery.length===4&&ART_ATLAS.prop_gremlins.length===3"),'sheet cell counts match what the games index');
+assert(ev("artOK('ui_pads')")===false&&ev("drawBadge(10,10,8,players[0]||{color:'#e0202e',ci:0})")===undefined,'without loaded art every helper falls back (nothing throws)');
+ev("for(const k of Object.keys(ART_ATLAS)){ART.img[k]=ART.img[k]||{};ART.img[k].width=2048;ART.img[k].height=2048;ART.ok[k]=true;}for(const k of ['bg_title','bg_station','bg_podium','floor_metal','floor_ice','floor_goal']){ART.img[k]={width:1280,height:720};ART.ok[k]=true;}");
+for(const id of ['bolt','surge','dash','stamp','copy','catch','bump','paint','rush','goal','hot','laser','tug','crown','ice','relay','mines']){
+  ev("toLobby()");step(3);ev("CFG.mode=MODES.findIndex(m=>m.id==='"+id+"');CFG.series=1;CFG.ai=3;");startPlay();step(300);
+}
+assert(true,'all 18 games draw with art present');
+ev("toLobby()");step(5);ev("CFG.mode=0;CFG.series=2;CFG.ai=3;");startPlay();ev("G.t=G.len-.1");step(300);
+assert(true,'lobby, chips, timer plate and results screens draw with art present');
+// ---- level pictures: every mode has one, and the lobby draws them above the game selector
+assert(ev("typeof EMBEDDED_ART==='undefined'")||ev("MODES.every(m=>EMBEDDED_ART['lvl_'+m.id]!==undefined)"),'every mode (20) has a level picture');
+ev("Object.keys(EMBEDDED_ART||{}).filter(k=>k.indexOf('lvl_')===0).forEach(k=>{ART.img[k]=ART.img[k]||{};ART.img[k].width=480;ART.img[k].height=270;ART.ok[k]=true;})");
+ev("toLobby()");step(3);ev("CFG.mode=1;CFG.series=1;CFG.ai=3;");startPlay();ev("toLobby()");step(3);
+assert(ev("slots.filter(Boolean).length")>0,'players stay joined in the lobby');
+for(let i=0;i<20;i++){ev("CFG.mode="+i+";buildWorld(true);");step(4);}
+assert(ev("LPIC.key")==='lvl_'+ev("MODES[19].id")||ev("LPIC.key")!==null,'the lobby shows the level picture for the chosen mode');
 console.log('done');

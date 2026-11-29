@@ -25,8 +25,98 @@ if (!/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$/.test(stamp)) die("--stamp must look
 
 // ---- art: file name -> key used by the game
 const ART_KEYS = {
-  // file name (without extension) in art/ -> key in EMBEDDED_ART. Example: floor: 'floor'  (then art/floor.png is available as EMBEDDED_ART.floor)
-  robot_master_red: 'robot',   // art/robot_master_red.png: the robot sprite sheet (see sprites/). Optional: without it the robots are drawn in code.
+  // file name (without extension) in art/ -> key in EMBEDDED_ART. art/ is produced from art_src/ by tools/build_art.py and tools/make_level_images.py.
+  robot_master_red: 'robot',   // the robot sprite sheet (recoloured per player in code)
+  bg_podium: 'bg_podium',
+  bg_station: 'bg_station',
+  bg_title: 'bg_title',
+  floor_goal: 'floor_goal',
+  floor_ice: 'floor_ice',
+  floor_metal: 'floor_metal',
+  floor_platform: 'floor_platform',
+  fx_burst: 'fx_burst',
+  fx_confetti: 'fx_confetti',
+  logo: 'logo',
+  lvl_arena: 'lvl_arena',
+  lvl_bolt: 'lvl_bolt',
+  lvl_bootcamp: 'lvl_bootcamp',
+  lvl_bump: 'lvl_bump',
+  lvl_buzzer: 'lvl_buzzer',
+  lvl_catch: 'lvl_catch',
+  lvl_ski: 'lvl_ski',
+  lvl_copy: 'lvl_copy',
+  lvl_crown: 'lvl_crown',
+  lvl_dash: 'lvl_dash',
+  lvl_goal: 'lvl_goal',
+  lvl_hot: 'lvl_hot',
+  lvl_ice: 'lvl_ice',
+  lvl_laser: 'lvl_laser',
+  lvl_mines: 'lvl_mines',
+  lvl_paint: 'lvl_paint',
+  lvl_relay: 'lvl_relay',
+  lvl_rush: 'lvl_rush',
+  lvl_stamp: 'lvl_stamp',
+  lvl_surge: 'lvl_surge',
+  lvl_tug: 'lvl_tug',
+  lvl_tt_fire: 'lvl_tt_fire',
+  lvl_tt_tower: 'lvl_tt_tower',
+  lvl_tt_garden: 'lvl_tt_garden',
+  lvl_tt_cats: 'lvl_tt_cats',
+  lvl_tt_bakery: 'lvl_tt_bakery',
+  lvl_tt_ducks: 'lvl_tt_ducks',
+  lvl_tt_bridge: 'lvl_tt_bridge',
+  lvl_tt_space: 'lvl_tt_space',
+  lvl_tt_treasure: 'lvl_tt_treasure',
+  lvl_tt_boat: 'lvl_tt_boat',
+  lvl_tt_shape: 'lvl_tt_shape',
+  lvl_tt_sheep: 'lvl_tt_sheep',
+  lvl_tt_crew: 'lvl_tt_crew',
+  lvl_tt_wolf: 'lvl_tt_wolf',
+  lvl_tt_light: 'lvl_tt_light',
+  lvl_tt_statues: 'lvl_tt_statues',
+  lvl_tt_chairs: 'lvl_tt_chairs',
+  lvl_tt_parcel: 'lvl_tt_parcel',
+  lvl_tt_tag: 'lvl_tt_tag',
+  lvl_tt_mud: 'lvl_tt_mud',
+  lvl_tt_goose: 'lvl_tt_goose',
+  lvl_tt_simon: 'lvl_tt_simon',
+  lvl_tt_hop: 'lvl_tt_hop',
+  lvl_tt_egg: 'lvl_tt_egg',
+  lvl_tt_flag: 'lvl_tt_flag',
+  lvl_tt_dodge: 'lvl_tt_dodge',
+  lvl_tt_sardines: 'lvl_tt_sardines',
+  lvl_tt_playmix: 'lvl_tt_playmix',
+  lvl_tt_teamall: 'lvl_tt_teamall',
+  lvl_tt_playall: 'lvl_tt_playall',
+  prop_ball: 'prop_ball',
+  prop_baton: 'prop_baton',
+  prop_battery: 'prop_battery',
+  prop_battery_small: 'prop_battery_small',
+  prop_bomb: 'prop_bomb',
+  prop_cargo: 'prop_cargo',
+  prop_cell: 'prop_cell',
+  prop_checkpoint: 'prop_checkpoint',
+  prop_crate_tug: 'prop_crate_tug',
+  prop_crown: 'prop_crown',
+  prop_gremlins: 'prop_gremlins',
+  prop_hole: 'prop_hole',
+  prop_junk: 'prop_junk',
+  prop_laser: 'prop_laser',
+  prop_mallet: 'prop_mallet',
+  prop_mine: 'prop_mine',
+  prop_parts: 'prop_parts',
+  prop_pillar: 'prop_pillar',
+  prop_rocket_scenery: 'prop_rocket_scenery',
+  prop_stamp: 'prop_stamp',
+  tile_crater: 'tile_crater',
+  tile_floor: 'tile_floor',
+  ui_badges: 'ui_badges',
+  ui_button: 'ui_button',
+  ui_buzzer: 'ui_buzzer',
+  ui_chip: 'ui_chip',
+  ui_pads: 'ui_pads',
+  ui_panel: 'ui_panel',
+  ui_timer: 'ui_timer',
 };
 const MIME = { '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.webp': 'image/webp' };
 let artJs = '/* no art embedded */';
@@ -46,7 +136,22 @@ if (!flag('--no-art') && fs.existsSync(path.join(root, 'art'))) {
 const jsDir = path.join(root, 'src', 'js');
 const jsFiles = fs.readdirSync(jsDir).filter(f => f.endsWith('.js') && !f.startsWith('_')).sort();
 if (!jsFiles.length) die('no .js files in src/js');
-let js = jsFiles.map(f => fs.readFileSync(path.join(jsDir, f), 'utf8')).join('');
+// Team Time lives in src/js/tt/ and is wrapped into ONE namespace object (const TT) so none of its helpers (W, H, txt, fx, drawBot ...) can clash with Robo Jam's.
+// Files in tt/ are joined in name order; tt/_host.js is not part of the body but the object literal passed in as HOST (it is evaluated in Robo Jam's scope).
+// The block is spliced in as if it were the file src/js/29-teamtime.js (after the minigames, before the modes that list the team games).
+function teamTimeBlock() {
+  const dir = path.join(jsDir, 'tt');
+  if (!fs.existsSync(dir)) return '';
+  const files = fs.readdirSync(dir).filter(f => f.endsWith('.js') && !f.startsWith('_')).sort();
+  const host = fs.readFileSync(path.join(dir, '_host.js'), 'utf8').trim().replace(/;$/, '');
+  return '/* ===== Team Time (cooperative games), one namespace: TT (null if it fails to load; Robo Jam then simply has no Team up style) ===== */\n' +
+    'const TT=(()=>{try{return ((HOST)=>{\n\'use strict\';\n' +
+    files.map(f => fs.readFileSync(path.join(dir, f), 'utf8')).join('\n') + '\n})(' + host + ');}catch(e){if(typeof console!==\'undefined\')console.error(\'Team Time failed to load:\',e);return null;}})();\n';
+}
+const parts = jsFiles.map(f => ({ f, src: fs.readFileSync(path.join(jsDir, f), 'utf8') }));
+const ttSrc = teamTimeBlock();
+if (ttSrc) { parts.push({ f: '29-teamtime.js', src: ttSrc }); parts.sort((a, b) => (a.f < b.f ? -1 : 1)); }
+let js = parts.map(p => p.src).join('');
 
 // ---- build stamp (output only)
 const sRe = /^const BUILD_STAMP='[^']*'; \/\/ BUILD_STAMP(?=\r?$)/m, vRe = /^const BUILD_VERSION=[^;]*; \/\/ BUILD_VERSION(?=\r?$)/m;   // (?=\r?$) so Windows CRLF checkouts work too
@@ -68,7 +173,7 @@ fs.mkdirSync(path.dirname(out), { recursive: true });
 fs.writeFileSync(out, html, 'utf8');
 
 console.log(`Built ${path.relative(root, out)}  (${(Buffer.byteLength(html) / 1024).toFixed(0)} KB)`);
-console.log(`  ${jsFiles.length} script files, build stamp ${stamp}`);
+console.log(`  ${parts.length} script files${ttSrc ? ' (incl. Team Time namespace, ' + (ttSrc.length / 1024).toFixed(0) + ' KB)' : ''}, build stamp ${stamp}`);
 console.log(`  art embedded: ${embedded.length ? embedded.join(', ') : 'none'}`);
 
 if (flag('--test')) {

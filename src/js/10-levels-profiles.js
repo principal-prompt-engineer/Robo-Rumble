@@ -37,11 +37,11 @@ function adaptiveStep(players,dt){
 let profiles=lsGet(LS_PROF,{order:[],by:{}});
 if(!profiles||!Array.isArray(profiles.order)||!profiles.by)profiles={order:[],by:{}};
 function saveProfiles(){lsSet(LS_PROF,profiles);}
-function blankProfile(){return {v:1,rounds:0,fin:0,pts:0,overall:0,wins:{},best:{}};}
+function blankProfile(){return {v:1,rounds:0,fin:0,pts:0,overall:0,team:0,wins:{},best:{}};}   // team = team games won together (Team up)
 function getProf(n){   // missing fields read as 0 so old saves keep working when levels or modes are added
   let p=profiles.by[n];if(!p)p=profiles.by[n]=blankProfile();
   p.wins=p.wins||{};for(const l of LEVELS)p.wins[l.name]=p.wins[l.name]||0;
-  p.best=p.best||{};['rounds','fin','pts','overall'].forEach(k=>{p[k]=p[k]||0;});p.v=1;return p;
+  p.best=p.best||{};['rounds','fin','pts','overall','team'].forEach(k=>{p[k]=p[k]||0;});p.v=1;return p;
 }
 profiles.order.forEach(getProf);
 function addName(n){

@@ -1,0 +1,111 @@
+#!/usr/bin/env python3
+"""Writes sprites/robo-jam-art-brief.md: instructions and one self-contained prompt per asset for an image AI, to modernise Robo Jam's look.
+Edit ASSETS / STYLE below and rerun:  python3 tools/make_art_brief.py"""
+import os
+STYLE=("STYLE (identical for every asset): a glossy, modern, kid-friendly cartoon look matching a cute chibi robot with a big square head, a red shell, light grey-blue metal, "
+ "a dark navy face screen and glowing cyan eyes. Thick dark outline (#19131C), flat colour with two shade tones plus one soft specular highlight, light from the top left, "
+ "rounded chunky shapes, a little 'toy plastic' shine, subtle neon cyan glow accents. Palette: deep space navy (#0A1022, #16224A, #26395F), steel grey-blue (#8895A6, #C3CCD6), "
+ "cyan (#4CC9F0, #7FE8FF), sunshine yellow (#FFD23F), mint green (#3DDC84), purple (#B862E8), white. RED (#B60D18) is reserved for the player robots, so do NOT use red, pink or orange on "
+ "any prop, floor, UI or effect (use cyan, yellow, green, purple or white instead), except where a prompt says a warning colour is allowed. No text or numbers in the image unless the prompt asks for them. "
+ "No people, no real brands, no copyrighted characters.")
+TRANSP="Transparent background (real alpha, no white halo, no shadow baked into the background)."
+OPAQUE="Fully opaque image, no transparency, no text, no logo."
+ASSETS=[
+ ("Reference mockups (for me to copy the layout and mood; not used directly)",[
+  ("mock_title","mock_title.png","1920x1080",OPAQUE,"A title-screen mockup for a party game called ROBO JAM: a bright, glossy 'robot boot camp space station' interior seen through a big round window onto stars and a planet. Big bubbly chrome-and-yellow logo text 'ROBO JAM' at the top, a vertical menu of four chunky pill buttons in the middle (GAME, LENGTH, ROUNDS, PLAY) and four empty player slots along the bottom, each a coloured pad (red, blue, yellow, green) with a small cute robot standing on it. Text is allowed in this mockup only."),
+  ("mock_hud_buzzer","mock_hud_buzzer.png","1920x1080",OPAQUE,"A gameplay mockup: four side-by-side player stages (red, blue, yellow, green) of a whack-a-mole style minigame on a space-station deck. Each stage has a coloured header chip with the player's name and score, four glowing arrow holes in a diamond, small cartoon robots at the bottom, and a big glossy red buzzer button. Show a big countdown timer at the bottom centre. Text is allowed in this mockup only."),
+  ("mock_hud_arena","mock_hud_arena.png","1920x1080",OPAQUE,"A gameplay mockup: a single shared arena (a round glowing platform floating in space) with four small cartoon robots bumping each other, particle sparks, and four coloured player chips along the top showing names and scores, a big timer at the bottom centre. Text is allowed in this mockup only."),
+  ("mock_results","mock_results.png","1920x1080",OPAQUE,"A results-screen mockup: a three-step podium on a spotlit stage with confetti, a golden trophy, and a banner reading ROBOT OF THE MONTH above the winner's robot, with a ranked list of four players on the right. Text is allowed in this mockup only."),
+ ]),
+ ("Backgrounds and floors",[
+  ("bg_title","bg_title.png","1920x1080",OPAQUE,"A background (no logo, no menu, no characters) of a bright, welcoming robot boot-camp space station interior: a big round window on the left showing stars and a ringed planet, curved steel walls with cyan light strips, a few friendly screens and pipes, a clean floor along the bottom 15 percent. Leave the centre calm and uncluttered so menu text stays readable."),
+  ("bg_station","bg_station.png","1920x1080",OPAQUE,"A calm, low-contrast, dark navy space-station deck background used behind gameplay: faint stars, very soft nebula glow, subtle hull panel lines, a slightly lighter floor strip along the bottom 14 percent. It must stay dark and quiet so bright game objects stand out."),
+  ("bg_podium","bg_podium.png","1920x1080",OPAQUE,"A results-stage background: a spotlit stage in a space station with a three-step empty podium in the centre, glossy floor reflections, soft beams of cyan and white light, confetti streamers hanging at the top. No characters."),
+  ("floor_metal","floor_metal.png","1600x900",OPAQUE,"A top-down arena floor: dark blue steel plates in a 16 by 9 grid, rounded rivets at the corners, thin glowing cyan seams, very subtle wear. Even lighting, low contrast so robots and pickups stand out."),
+  ("floor_platform","floor_platform.png","1000x1000",TRANSP,"A top-down circular floating platform for a sumo game: thick rounded steel rim with chevron hazard markings in cyan and yellow, a lighter blue-steel playing surface with concentric ring lines and eight faint spokes, a glowing cyan edge light. Perfectly circular, centred, filling the image with a 20 px margin."),
+  ("floor_ice","floor_ice.png","1600x900",OPAQUE,"A top-down ice rink floor: glossy pale blue ice with long white scratch marks, soft reflections, a faint centre circle and thin blue boundary lines, frosty edges. Bright but not white, so cyan objects remain visible."),
+  ("floor_goal","floor_goal.png","1600x900",OPAQUE,"A top-down four-sided goal arena floor: dark teal turf-like metal surface with a white centre circle, a faint 100 px grid, and a pale open mouth marking at the centre of each of the four sides (each 300 px wide). Calm and low contrast."),
+  ("tile_floor","tile_floor.png","100x100",OPAQUE,"One seamless square floor tile (tileable on all sides): dark navy steel panel with a rounded inner bevel and a thin cyan seam. Used for Paint Panic, Mine Sweep and others. Two versions side by side in one 200x100 image: a slightly lighter one on the left and a slightly darker one on the right (a checkerboard pair)."),
+  ("tile_crater","tile_crater.png","100x100",OPAQUE,"One square floor tile after a mine exploded: scorched dark metal, a jagged blast crater, wisps of grey smoke, a few glowing yellow embers (no red or orange)."),
+ ]),
+ ("Logo and UI kit",[
+  ("logo","logo.png","1600x600",TRANSP,"A game logo: the words ROBO JAM in fat, bubbly 3D letters with a glossy chrome-and-yellow look, thick dark outline, small cyan neon glow, the 'O' in ROBO drawn as a cute robot head with two cyan eyes, a small lightning bolt between the words. Slightly tilted upward to the right. The ONLY asset where text is required."),
+  ("ui_panel","ui_panel.png","256x256",TRANSP,"A 9-slice friendly UI panel: a rounded rectangle in translucent dark navy with a glossy lighter top edge, a thin cyan outline and corner rivets. Corners 48 px, the middle area must be plain so it can stretch."),
+  ("ui_chip","ui_chip.png","480x120",TRANSP,"A player HUD chip: a rounded pill-shaped dark navy plate with a glossy top edge and a thick empty strip along the left side where a player colour is painted by the game, plus a small round empty socket near the left for a shape badge. No text."),
+  ("ui_button","ui_button.png","512x128",TRANSP,"A chunky menu button: wide pill shape, glossy steel-blue plastic with a lighter top half, thick dark outline, a subtle cyan glow edge. Two versions stacked in one 512x256 image: normal on top, highlighted (brighter, yellow outline glow) below. No text."),
+  ("ui_buzzer","ui_buzzer.png","512x256",TRANSP,"The big arcade BUZZER button, side by side in one image: left half = unpressed (tall glossy red dome on a dark steel base, bright highlight), right half = pressed (dome squashed lower, darker red). Red IS allowed here."),
+  ("ui_pads","ui_pads.png","768x384",TRANSP,"Four round game-show answer pads in a row, each 192 px, then the same four lit up below (so a 4x2 grid of 192 px cells): cyan UP arrow, yellow LEFT arrow, green RIGHT arrow, purple DOWN arrow. Top row = unlit (dim, dark centre, coloured rim, coloured arrow). Bottom row = lit (bright fill, white-hot arrow, soft outer glow)."),
+  ("ui_badges","ui_badges.png","1024x128",TRANSP,"A row of eight 128 px player badges as pure WHITE glossy-free solid silhouettes with a thin dark outline, so the game can tint them: circle, square, triangle, diamond, five-point star, hexagon, plus sign, pentagon."),
+  ("ui_timer","ui_timer.png","400x140",TRANSP,"A round-cornered countdown timer plate: dark navy metal with a cyan rim, glossy top, small corner bolts, and a clearly empty dark centre for digits. No text."),
+ ]),
+ ("Props for the buzzer games (one stage per robot)",[
+  ("prop_gremlins","prop_gremlins.png","768x256",TRANSP,"Three little mischief-bot heads for whack-a-mole, side by side (256 px each): left = a normal grey-blue round bot with an antenna and big cartoon eyes, middle = a shiny gold bot with sparkles, right = a spiky purple bot with angry eyebrows and little spikes. Heads only, popping upward, bottom edge flat so they can rise out of a hole."),
+  ("prop_hole","prop_hole.png","512x256",TRANSP,"A whack-a-mole hole as two layers side by side (256x256 each): left = the back of the hole (dark oval pit seen from slightly above, with a metal rim), right = the front lip only (the near half of the rim, transparent inside) so a character can sit between the layers."),
+  ("prop_mallet","prop_mallet.png","256x256",TRANSP,"A cartoon toy mallet: grey metal handle and a chunky cyan head, thick outline, diagonal pose, plus three white motion arcs behind it."),
+  ("prop_battery","prop_battery.png","512x512",TRANSP,"A giant cartoon battery, empty, upright, 256x512 on the left half: glass-like tube with a metal cap and base, dark empty inside; on the right half a matching 'fill' texture: a glowing green-to-yellow liquid with bubbles, tileable vertically."),
+  ("prop_rocket_scenery","prop_rocket_scenery.png","1024x512",TRANSP,"Scenery for a side-scrolling race in space: a large ringed planet, a moon, a small satellite, and a checkered FINISH arch (cyan pillars, black and white chequered banner), each separate with space between them."),
+  ("prop_stamp","prop_stamp.png","768x384",TRANSP,"A stamping press for a timing game, three parts in one image (256 px each): left = a heavy industrial stamp head with a grey-and-cyan rubber pad, middle = a steel crate with a flat top, right = a horizontal timing rail (a long dark capsule with three coloured zones: wide yellow, medium gold, narrow green in the middle)."),
+  ("prop_cargo","prop_cargo.png","1400x200",TRANSP,"A cargo spaceship seen from the front-below, hovering at the top of the screen, wide and flat with hatches that open downward, cyan engine glow. Used as the thing parts fall from."),
+  ("prop_parts","prop_parts.png","768x256",TRANSP,"Three falling parts, 256 px each: a hexagonal steel nut with a hole, a shiny golden cog gear with a glow, and a crackling purple spark orb with a yellow lightning bolt in its centre."),
+ ]),
+ ("Props for the shared-screen arena games",[
+  ("prop_ball","prop_ball.png","128x128",TRANSP,"A bouncy goal-game ball: a glossy white sphere with a dark centre hex pattern, cyan speed-glow rim."),
+  ("prop_bomb","prop_bomb.png","512x128",TRANSP,"A round cartoon bomb in four frames (128 px each): the bomb with a lit fuse sparking at different sizes (yellow-white sparks, no red or orange), the fourth frame glowing brighter as if about to blow."),
+  ("prop_crown","prop_crown.png","128x128",TRANSP,"A chunky golden king's crown with three points, cyan and green jewels, glossy highlights and a soft golden glow."),
+  ("prop_battery_small","prop_battery_small.png","192x96",TRANSP,"Two small cartoon batteries side by side (96 px each): a green one and a shiny gold one with a glow, each with a small lightning bolt."),
+  ("prop_crate_tug","prop_crate_tug.png","240x440",TRANSP,"A big steel push-crate for tug of war, tall and heavy, with chevron arrows pointing left and right on the front, rivets and handles, cyan light strips."),
+  ("prop_laser","prop_laser.png","1280x256",TRANSP,"Laser Lockdown parts: left = a round emitter hub seen from above (steel disc with a cyan glowing core, 256x256); right = a tileable horizontal laser beam texture (1024x256: a white-hot centre line fading to a cyan glow and a soft edge, tileable on the left and right ends)."),
+  ("prop_junk","prop_junk.png","512x256",TRANSP,"Two items: left = a falling piece of space junk (a dented crate with a tiny parachute, 256x256), right = a warning ring seen from above (a circle of yellow and dark hazard stripes with a soft yellow glow, 256x256)."),
+  ("prop_pillar","prop_pillar.png","256x256",TRANSP,"A round ice-rink bumper pillar seen from above: steel ring, glowing cyan centre, glossy highlight, thick outline."),
+  ("prop_cell","prop_cell.png","96x96",TRANSP,"A glowing diamond-shaped energy cell, bright cyan with a white core and a soft glow."),
+  ("prop_checkpoint","prop_checkpoint.png","256x256",TRANSP,"A checkpoint ring seen from above for a relay race: a thick glowing white ring with small chevrons around it and an empty centre for a number. No text."),
+  ("prop_baton","prop_baton.png","64x128",TRANSP,"A relay baton shaped like a small toy rocket: white body, cyan nose cone, tiny fins, a spark at the tail. Upright."),
+  ("prop_mine","prop_mine.png","200x100",TRANSP,"Two items, 100 px each: left = a small glowing purple warning marker (a magenta hazard diamond), right = a spiky ball mine with a blinking light. Used when a radar ping reveals mines (magenta and purple are allowed)."),
+ ]),
+ ("Effects sheets",[
+  ("fx_burst","fx_burst.png","1024x128",TRANSP,"Eight small effect sprites in a row (128 px each): impact star, dust puff (3 frames of growing grey puff), spark ring, a yellow star, a cyan sparkle, a white confetti piece, a leaf-shaped splash. Flat cartoon style, white or pale colours so the game can tint them."),
+  ("fx_confetti","fx_confetti.png","512x64",TRANSP,"Eight tiny confetti pieces in a row (64 px each): rectangles, stars, and ribbons in cyan, yellow, green, purple and white (no red or orange)."),
+ ]),
+]
+HEAD="""# Robo Jam: art brief for an image AI
+
+Goal: give Robo Jam a modern, glossy look (backgrounds, floors, UI kit and props) that matches the robot sprites. This brief is **art only**: the robot sprite sheet is not touched. The game works without any of these files; each one is optional and will be wired in as it arrives.
+
+## How to use it
+1. Open one chat with the image AI and paste the **STYLE** paragraph first. Keep the same chat for everything so the look stays consistent. If it drifts, say "match the first image".
+2. Send the prompts **one at a time**, in the order below. Each prompt repeats what it needs, so no example image is required. If you do want to anchor the style, attach `art/robot_master_red.png` and say "match this robot's style".
+3. Start with the four **reference mockups**. Pick or tweak your favourite look, then say "use this mockup as the style reference" for everything after.
+4. Save each result with the **file name** shown (PNG). Sizes are targets: the right proportions matter, exact pixels do not, and I can resize.
+5. Check each image: transparent where asked, no red or orange on props or UI, no stray text, nothing cropped.
+6. Put the files in `art/` and tell me. I will add the loader (the same way the robot sheet is loaded), fall back to the current code-drawn look for anything missing, and add the polish that needs the art (animated transitions, a podium scene, UI skins).
+
+## Fonts (free, no image AI needed)
+For the new look use a chunky rounded display font such as **Lilita One** or **Fredoka** for titles and **Nunito** for small text (all free on Google Fonts, SIL Open Font licence). I can embed one in the single HTML file.
+
+## STYLE (paste once, then it is repeated inside every prompt)
+"""+STYLE+"""
+
+## Checklist for every asset
+- [ ] Matches the robot's style (outline, glossy highlight, cyan glow)
+- [ ] Red and orange only where the prompt allows (the buzzer, warning marks)
+- [ ] Transparent background where asked (no white halo)
+- [ ] Right proportions, nothing cropped, no text unless the prompt says so
+- [ ] Props of one game look like they belong together
+
+"""
+def build():
+    out=[HEAD]; n=0
+    for title,items in ASSETS:
+        out.append("\n## %s\n"%title)
+        for (aid,fn,size,bg,prompt) in items:
+            n+=1
+            out.append("### %d. %s  (`%s`, %s)\n\n```\nCreate one image for a kids' robot party video game.\n\n%s\n\nSIZE / FORMAT: %s PNG. %s\n\nSUBJECT: %s\n```\n"%(n,aid,fn,size,STYLE,size,bg,prompt))
+    out.append("\n## Delivery table\n\n| # | File | Size | Transparent |\n|---|---|---|---|\n")
+    k=0
+    for title,items in ASSETS:
+        for (aid,fn,size,bg,prompt) in items:
+            k+=1; out.append("| %d | `art/%s` | %s | %s |\n"%(k,fn,size,"yes" if bg==TRANSP else "no"))
+    return "".join(out),n
+if __name__=='__main__':
+    d=os.path.join(os.path.dirname(os.path.abspath(__file__)),'..','sprites'); os.makedirs(d,exist_ok=True)
+    txt,n=build(); open(os.path.join(d,'robo-jam-art-brief.md'),'w').write(txt); print("wrote art brief with %d assets"%n)

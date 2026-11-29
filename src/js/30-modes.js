@@ -41,6 +41,7 @@ function mkMode(id,name,desc,lens,lenDef,pick,pool){
   touch(c,P,inp,dt){G.game.step(c,inp,dt,P);},
   over(humans){
     if(G.t>=G.len)return true;
+    if(G.game.isOver&&G.game.isOver())return true;
     if(players.every(c=>c.finished||c.out))return true;
     const h=players.filter(c=>c.human);
     if(h.length&&h.every(c=>c.finished)){let t=0;for(const c of h)t=Math.max(t,c.finT);return G.t-t>5;}   // CPUs get a moment more
@@ -68,11 +69,51 @@ function mkMode(id,name,desc,lens,lenDef,pick,pool){
   drawItems(x){}};
 }
 const MODES=[
- mkMode('bootcamp','Boot Camp: all games','A different challenge every round, buzzer games and shared-screen arena games mixed. Win the most points over the series to become Robot of the Month!',
+ mkMode('bootcamp','Boot Camp: buzzer + arena mixed','A different challenge every round, buzzer games and shared-screen arena games mixed. Win the most points over the series to become Robot of the Month!',
   [{n:'Short',v:0},{n:'Normal',v:1},{n:'Long',v:2}],1,R=>poolPick('bootcamp',GAMES,R),true),
- mkMode('buzzer','Buzzer Rush: buzzer games','Only the six buzzer games: everyone has their own stage and a quick trigger finger.',
+ mkMode('buzzer','Buzzer Rush: buzzer games','Only the seven buzzer games: everyone has their own stage and a quick trigger finger.',
   [{n:'Short',v:0},{n:'Normal',v:1},{n:'Long',v:2}],1,R=>poolPick('buzzer',BUZZER_GAMES,R),true),
- mkMode('arena','Arena Bash: shared screen','Only the three arena games: everybody on one screen, bumping, painting and grabbing.',
+ mkMode('arena','Arena Bash: shared screen','Only the eleven arena games: everybody on one screen, bumping, painting, racing and grabbing.',
   [{n:'Short',v:0},{n:'Normal',v:1},{n:'Long',v:2}],1,R=>poolPick('arena',ARENA_GAMES,R),true)
 ].concat(GAMES.map(g=>mkMode(g.id,g.name,g.blurb,g.lens,g.lenDef,()=>g)));
 CFG.mode=clamp(CFG.mode|0,0,MODES.length-1);
+
+/* ---------- TEAM MODES (play style 'Team up'): kind:'team' ----------
+   A team mode is the shell's only view of a Team Time game. It has the full hook contract (so every shell screen can ask it things), but the shell
+   only relies on three of them: start() builds the Team Time game from the robots in `players`, tick(dt) feeds it the inputs and returns true when
+   the game says it is done, draw(x,y,w,h) paints it letterboxed. No scores, no ranks, no series points. Everything about the rules stays in tt/. */
+function teamInput(c){const r=getInput(c.dev);return {mx:r.mx,my:r.my,pressed:r.ok>0,act:!!r.act||r.ok>0};}   // human -> Team Time: stick, a fresh press (edge count) and the held button
+function mkTeamMode(g,gi){
+  const id='tt_'+g.id;
+  return {id,name:g.name,kind:'team',desc:g.blurb+' Team games have no scores and nothing can be lost: everybody wins together. Empty seats are filled by helper robots so that four robots always play.',
+  lens:[{n:'Team game',v:0}],lenDef:0,gi,
+  plan(R){},fill(R){},spawn(k,n){return {x:0,y:0};},
+  start(){
+    const list=players.map(c=>({color:c.color,name:(c.human&&CFG.names&&c.profName)?c.profName:COLOR_NAMES[c.ci],bot:!c.human,dev:c.dev}));
+    TT.start(gi,list,{intro:true});
+  },
+  tick(dt){return TT.update(dt,players.map(c=>c.human?teamInput(c):null));},
+  draw(x,y,w,h){TT.draw(x,y,w,h);},
+  stop(){TT.stop();},
+  touch(c,P,inp,dt){},over(humans){return false;},aiTarget(c){return null;},ai(c,dt,P){return NO_INPUT;},
+  progress(c){return 0;},maxProgress(){return 100;},barEnd(){return 100;},status(c){return '';},top(){return g.name;},banner(c){return '';},
+  rank(list){return list.slice();},resultText(c){return '';},bestOf(c){return null;},bestHigh:true,bestKey(){return id;},
+  options(){return [];},summary(){return [g.name];},marks(){return [];},drawItems(x){}};
+}
+/* a playlist plays a whole group of team games one after the other (same players, new random jobs every game) */
+function mkPlaylist(src,id,name,desc){
+  const m=mkTeamMode(TT.GAMES[src[0].gi],src[0].gi);m.id=id;m.name=name;m.desc=desc;m.playlist=true;m.list=src;m.pos=0;m.top=()=>name;m.summary=()=>[name];
+  m.start=function(){m.cur=src[m.pos];const lst=players.map(c=>({color:c.color,name:(c.human&&CFG.names&&c.profName)?c.profName:COLOR_NAMES[c.ci],bot:!c.human,dev:c.dev}));TT.start(m.cur.gi,lst,{intro:true});};
+  m.draw=function(x,y,w,h){TT.draw(x,y,w,h);rrect(x+w-190,y+10,176,34,17,'rgba(14,22,48,.8)','rgba(255,255,255,.3)',2);txt('Game '+(m.pos+1)+' of '+src.length+': '+m.cur.name.split(' ')[0],x+w-102,y+28,14,'#fff','center');};
+  return m;}
+const TT_LIST=(typeof TT==='object'&&TT&&Array.isArray(TT.GAMES))?TT.GAMES.map((g,i)=>({g,i})):[];
+const TEAM_MODES=TT_LIST.filter(o=>o.g.group==='team').map(o=>mkTeamMode(o.g,o.i));   // empty if Team Time is missing: the lobby then has no Play style row and Robo Jam works as before
+const PLAY_MODES=TT_LIST.filter(o=>o.g.group==='play').map(o=>mkTeamMode(o.g,o.i));   // the school games
+if(TEAM_MODES.length>1){TEAM_MODES.unshift(mkPlaylist(TEAM_MODES.slice(),'tt_teamall','All team games','Every team game one after the other, with new jobs each time. Win a game and the next one starts.'));}
+if(PLAY_MODES.length){   // 'Surprise me!': a random school game every time (not the same one twice in a row)
+  const list=PLAY_MODES.slice(),mix=mkTeamMode(list[0].gi!==undefined?TT.GAMES[list[0].gi]:TT.GAMES[0],list[0].gi);
+  mix.id='tt_playmix';mix.name='Surprise me!';mix.desc='A random school game: you do not know which one you get! Playground games are gentle: nobody is knocked out and everybody wins together.';mix.top=()=>'Surprise me!';mix.summary=()=>['Surprise me!'];
+  mix.start=function(){let k;do{k=Math.floor(Math.random()*list.length);}while(list.length>1&&k===mix.last);mix.last=k;mix.cur=list[k];const lst=players.map(c=>({color:c.color,name:(c.human&&CFG.names&&c.profName)?c.profName:COLOR_NAMES[c.ci],bot:!c.human,dev:c.dev}));TT.start(list[k].gi,lst);};
+  PLAY_MODES.unshift(mix);PLAY_MODES.splice(1,0,mkPlaylist(list,'tt_playall','All school games','Every school game one after the other. Win a game and the next one starts.'));}
+CFG.tmode=clamp(CFG.tmode|0,0,Math.max(0,TEAM_MODES.length-1));CFG.pmode=clamp(CFG.pmode|0,0,Math.max(0,PLAY_MODES.length-1));
+if(CFG.style==='team'&&!TEAM_MODES.length)CFG.style='compete';if(CFG.style==='play'&&!PLAY_MODES.length)CFG.style='compete';

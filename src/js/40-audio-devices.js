@@ -55,7 +55,7 @@ const edges={};
 function edgeAdd(dev,k,n){const e=edges[dev]||(edges[dev]={ok:0,l:0,r:0,u:0,d:0});e[k]+=(n||1);}
 function flushEdges(){for(const k in edges)delete edges[k];}
 const ACT_EDGE={left:'l',right:'r',up:'u',down:'d',ok:'ok'};
-const touch={l:0,r:0,u:0,d:0,sx:0,sy:0};
+const touch={l:0,r:0,u:0,d:0,ok:0,sx:0,sy:0};   // ok = the BUZZ button is held (the team games need a held button; the buzzer games only use the fresh-press edges)
 
 const padId=p=>'pad:'+p.id+'#'+p.index;
 function pads(){
@@ -136,7 +136,7 @@ function pollPads(){
 /* THE input seam: every control source (keyboard, pad, touch, later network or AI) returns the same shape:
    {mx,my} = move direction, each -1..1. Add fields (e.g. act) here and nowhere else. */
 function getInput(dev){
-  const r=Object.assign({},heldInput(dev),{ok:0,l:0,r:0,u:0,d:0}),e=edges[dev];
+  const r=Object.assign({},heldInput(dev),{ok:0,l:0,r:0,u:0,d:0,act:heldAct(dev)}),e=edges[dev];   // act = the big button is HELD right now (new field; ok is unchanged)
   if(e){r.ok=e.ok;r.l=e.l;r.r=e.r;r.u=e.u;r.d=e.d;e.ok=e.l=e.r=e.u=e.d=0;}
   return r;
 }
@@ -154,6 +154,16 @@ function heldInput(dev){
   if(p.buttons[13]&&p.buttons[13].pressed)y=1;
   return norm(x,y);
 }
+/* the big button as a HELD state (hold to scrub, row, hammer ...): keyboard OK key, any face or shoulder button on a pad, the touch BUZZ button */
+function heldAct(dev){
+  const s=SCHEMES.find(x=>x.id===dev);
+  if(s)return !!keys[s.ok];
+  if(dev==='touch')return !!touch.ok;
+  const p=findPad(dev);
+  if(!p)return false;
+  for(let i=0;i<8;i++)if(p.buttons[i]&&p.buttons[i].pressed)return true;
+  return false;
+}
 function norm(x,y){const m=Math.hypot(x,y);return m>1?{mx:x/m,my:y/m}:{mx:x,my:y};}
 function bindTouch(id,k){
   const e=document.getElementById(id);
@@ -162,7 +172,7 @@ function bindTouch(id,k){
 }
 function bindTouchEdge(id,k){const e=document.getElementById(id);if(e)e.addEventListener('pointerdown',ev=>{edgeAdd('touch',k);ev.preventDefault();});}
 bindTouchEdge('tL','l');bindTouchEdge('tR','r');bindTouchEdge('tU','u');bindTouchEdge('tD','d');bindTouchEdge('tB','ok');
-bindTouch('tL','l');bindTouch('tR','r');bindTouch('tU','u');bindTouch('tD','d');
+bindTouch('tL','l');bindTouch('tR','r');bindTouch('tU','u');bindTouch('tD','d');bindTouch('tB','ok');
 /* virtual joystick (Settings > Display > Touch controls): drag inside #stick, vector = offset / 55 px, clamped to 1 */
 function bindStick(){
   const e=document.getElementById('stick'),kn=document.getElementById('knob');if(!e||!e.addEventListener)return;

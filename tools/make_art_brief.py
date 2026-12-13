@@ -79,7 +79,7 @@ DONE=[("mock_title",1),("mock_hud_buzzer",2),("mock_hud_arena",3),("mock_results
  ("floor_metal",8),("floor_platform",9),("floor_ice",10),("floor_goal",11),("tile_floor",12),("tile_crater",13),("logo",14),("ui_button",17),
  ("ui_timer",21),("prop_gremlins",22),("prop_hole",23),("prop_mallet",24),("prop_battery",25),("prop_rocket_scenery",26),("prop_stamp",27),("prop_parts",29)]
 
-HEAD="""# Robo Jam: art brief v2 (remaining images)
+HEAD="""# Robo Rumble: art brief v2 (remaining images)
 
 **Status: 23 of 43 assets delivered, 3 in progress, 17 still to make.** This brief only contains the **17 remaining prompts**. The first round is finished (its prompts are unchanged in the original brief, `tools/make_art_brief_v1.py.bak`). The game still works without any of these; each file is wired in as it arrives, and anything missing keeps the code-drawn look.
 

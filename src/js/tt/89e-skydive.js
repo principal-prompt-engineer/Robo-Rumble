@@ -1,0 +1,55 @@
+/* ===== SKYDIVE FORMATIONS =====  Everybody jumps out of the plane together and flies through the sky, seen from above. A formation appears made of coloured rings: fly into the ring with YOUR colour and hold the button to grab hands with your friends.
+   When everybody is in place and holding, the formation is made! Five formations (line, circle, V, diamond, star), then everybody opens their parachutes together. You need every skydiver: with fewer than the formation needs it cannot be made, so the game uses exactly the robots that play, and no extra computer skydivers are added. */
+const SD_C=[640,380],SD_GOAL=5,SD_NAMES=['LINE','CIRCLE','V FORMATION','DIAMOND','STAR'];
+function sdSlots(f,n,t){const out=[];const R=Math.min(240,70+n*34);for(let i=0;i<n;i++){let x,y;const a=i*Math.PI*2/n-Math.PI/2;
+  if(f===0){x=(i-(n-1)/2)*Math.min(150,720/Math.max(1,n-1));y=0;}
+  else if(f===1){x=Math.cos(a)*R;y=Math.sin(a)*R*.8;}
+  else if(f===2){const s=i-(n-1)/2;x=s*80;y=Math.abs(s)*70-60;}
+  else if(f===3){const rr=[0,1,2,3].map(k=>k);x=Math.cos(a)*R*(i%2?.55:1)*1.0;y=Math.sin(a)*R*(i%2?.55:1);if(n===3){x=[0,-150,150][i];y=[-130,100,100][i];}}
+  else{const rr_=i%2?R*.5:R;x=Math.cos(a)*rr_;y=Math.sin(a)*rr_*.85;}
+  const sw=f>=3?t*.4:0;const cx=Math.cos(sw),sx=Math.sin(sw);out.push({x:SD_C[0]+x*cx-y*sx*(f>=3?.3:0),y:SD_C[1]+y*cx+x*sx*(f>=3?.3:0)});}return out;}
+const SkydiveGame={id:'skydive',name:'Skydive Formations',color:'#38bdf8',
+  blurb:'Jump from the plane together! Fly into the ring with your colour and hold the button to grab hands. Make a line, a circle, a V, a diamond and a star, then open your parachutes together.',
+  init(){this.t=0;this.won=false;this.winT=0;this.f=0;this.ph='fall';this.pt=0;this.hold=0;this.made=0;this.cl=Array.from({length:14},()=>({x:rnd(0,W),y:rnd(0,H),s:rnd(.6,1.6)}));this.chute=0;this.land=0;
+    players.forEach((p,k)=>{p.x=300+k*(680/Math.max(1,players.length-1||1));p.y=130;p.vx=0;p.vy=60;p.face=1;p.item=null;p.say=null;p.stun=0;});},
+  progress(){return this.made+'/'+SD_GOAL+' formations'+(this.won?' WON':'');},
+  slots(){return sdSlots(this.f,players.length,this.t);},
+  update(dt){this.t+=dt;this.pt+=dt;pgTick(dt);for(const c of this.cl){c.y-=dt*(180+c.s*60);if(c.y<-80){c.y=H+80;c.x=rnd(0,W);}}
+    if(!this.won){
+      const S=this.slots();
+      for(const p of players){const i=players.indexOf(p),ax=p.in.mx*420,ay=p.in.my*420;if(this.ph==='chute'||this.ph==='land'){p.vx*=.9;p.vy=lerp(p.vy,0,.05);}else{p.vx=lerp(p.vx,p.in.mx*270,1-Math.exp(-3*dt));p.vy=lerp(p.vy,p.in.my*270,1-Math.exp(-3*dt));}
+        p.x=clamp(p.x+p.vx*dt,40,W-40);p.y=clamp(p.y+p.vy*dt,110,H-60);p.moving=Math.hypot(p.vx,p.vy)>30;p.face=p.vx>10?1:p.vx<-10?-1:p.face;}
+      if(this.ph==='fall'){if(this.pt>2.2){this.ph='form';this.pt=0;}}
+      else if(this.ph==='form'){const inPlace=players.every((p,i)=>dist(p.x,p.y,S[i].x,S[i].y)<48),holding=players.every(p=>p.in.act);
+        if(inPlace&&holding)this.hold=Math.min(1,this.hold+dt/1.4);else this.hold=Math.max(0,this.hold-dt*.7);
+        this.ready=inPlace;
+        if(this.hold>=1){this.made++;this.f++;this.hold=0;sfx('bloom');confetti(SD_C[0],SD_C[1],30);burst(SD_C[0],SD_C[1],30,{col:'#fff',speed:250,add:true});if(this.f>=SD_GOAL){this.ph='chute';this.pt=0;this.press=players.map(()=>-9);}else{this.ph='next';this.pt=0;}}}
+      else if(this.ph==='next'){if(this.pt>1.4){this.ph='form';this.pt=0;}}
+      else if(this.ph==='chute'){players.forEach((p,k)=>{if(p.in.pressed)this.press[k]=this.t;});if(players.every((p,k)=>this.t-this.press[k]<1.2)){this.ph='land';this.pt=0;sfx('good');}}
+      else if(this.ph==='land'){this.chute=Math.min(1,this.pt/1.2);if(this.pt>3){winNow(this);}}
+    }
+    winTick(this,dt);},
+  bot(p,dt){const K=botKit(p,dt),I=K.I,i=players.indexOf(p);if(this.won)return I;
+    if(this.ph==='fall'){return I;}
+    if(this.ph==='form'||this.ph==='next'){const S=this.slots()[i];K.goto(S.x,S.y,8);I.act=this.ph==='form'&&dist(p.x,p.y,S.x,S.y)<44;return I;}
+    if(this.ph==='chute'){p.pc=(p.pc||0)-dt;if(p.pc<=0&&(this.t-this.press[i]>1.0)){p.pc=.9;K.press(.2);}}
+    return I;},
+  draw(){const t=animClock;ctx.save();kdSky(0,0,W,H,'#4aa8ff','#bfe6ff');
+    // the ground far below: a patchwork of fields that gets closer after the formations
+    const z=this.ph==='land'?1+this.chute*.8:1;ctx.save();ctx.globalAlpha=.35;for(let i=0;i<6;i++)for(let j=0;j<4;j++){ctx.fillStyle=((i+j)%2)?'#7ec96b':'#b4dd7a';ctx.fillRect(i*220-20,j*190+((t*40)%190)-190,210,180);}ctx.restore();
+    for(const c of this.cl){ctx.fillStyle='rgba(255,255,255,.8)';for(const [dx,dy,r] of [[0,0,34],[38,-8,42],[80,0,32]]){ctx.beginPath();ctx.arc(c.x+dx*c.s,c.y+dy*c.s,r*c.s,0,7);ctx.fill();}}
+    if(this.ph==='fall'){const k=this.pt/2.2;ctx.save();ctx.translate(640+(k)*-700,110-k*40);ctx.fillStyle='#e8eef7';ctx.strokeStyle='#243050';ctx.lineWidth=4;ctx.beginPath();ctx.ellipse(0,0,130,30,0,0,7);ctx.fill();ctx.stroke();ctx.fillStyle='#4dabf7';ctx.beginPath();ctx.moveTo(-40,-4);ctx.lineTo(-10,-70);ctx.lineTo(40,-4);ctx.fill();ctx.stroke();ctx.restore();txt('JUMP!',W/2,300,70,'#fff','center');}
+    if(this.ph==='form'||this.ph==='next'){const S=this.slots();players.forEach((p,i)=>{const q=S[i],ok=dist(p.x,p.y,q.x,q.y)<48;ctx.save();ctx.globalAlpha=this.ph==='next'?.3:1;ctx.strokeStyle=p.color;ctx.lineWidth=ok?10:7;ctx.setLineDash(ok?[]:[12,9]);ctx.beginPath();ctx.arc(q.x,q.y,48,0,7);ctx.stroke();ctx.setLineDash([]);ctx.globalAlpha=(ok?.35:.12);ctx.fillStyle=p.color;ctx.fill();ctx.restore();
+        if(!ok&&this.ph==='form'){ctx.save();ctx.strokeStyle=p.color;ctx.globalAlpha=.5;ctx.lineWidth=3;ctx.setLineDash([4,8]);ctx.beginPath();ctx.moveTo(p.x,p.y);ctx.lineTo(q.x,q.y);ctx.stroke();ctx.restore();}});
+      if(this.ph==='form'){ctx.strokeStyle='rgba(255,255,255,.8)';ctx.lineWidth=5;ctx.beginPath();S.forEach((q,i)=>{const a=S[(i+1)%S.length];if(S.length>1&&(this.f!==0||i<S.length-1)){ctx.moveTo(q.x,q.y);ctx.lineTo(a.x,a.y);}});ctx.stroke();
+        if(this.hold>0)kdBar(W/2-130,150,260,20,this.hold,'#7ee081');}}
+    pgPlayers(this,p=>this.ph==='land'||this.ph==='chute'?'cheer':'catch',p=>'',72);
+    if(this.ph==='land'||this.ph==='chute'){players.forEach(p=>{const s=this.ph==='land'?this.chute:0;ctx.save();ctx.translate(p.x,p.y-100);ctx.scale(s||.01,s||.01);ctx.fillStyle=p.color;ctx.strokeStyle='#243050';ctx.lineWidth=3;ctx.beginPath();ctx.arc(0,0,50,Math.PI,0);ctx.fill();ctx.stroke();ctx.beginPath();ctx.moveTo(-50,0);ctx.lineTo(0,100);ctx.moveTo(50,0);ctx.lineTo(0,100);ctx.stroke();ctx.restore();});}
+    fxDraw();ctx.restore();
+    if(this.ph==='form'||this.ph==='next')kdBanner(this.ph==='next'?'Next: '+SD_NAMES[this.f]:SD_NAMES[this.f]+(this.ready?' - HOLD THE BUTTON!':' - fly to your colour ring'),'#38bdf8',560,W/2,84);
+    if(this.ph==='chute')kdBanner('PARACHUTES! Everybody PRESS the button together','#ffb347',640,W/2,84);
+    pgHud('FORMATIONS',SD_GOAL,this.made,()=>'#38bdf8');tipBar(this,'Fly with the stick into the ring of YOUR colour, then everybody HOLD the button to grab hands · every skydiver is needed!',24);
+    if(this.won)winOverlay(this,'PERFECT SKYDIVE!','Five formations, one team!',230);},
+  thumb(x,y,w,h,t){ctx.save();rr(x,y,w,h,16);ctx.clip();kdSky(x,y,w,h,'#4aa8ff','#bfe6ff');ctx.fillStyle='rgba(255,255,255,.85)';for(const [a,b] of [[.1,.2],[.78,.7],[.2,.78]]){ctx.beginPath();ctx.arc(x+w*a,y+h*b,h*.1,0,7);ctx.arc(x+w*a+h*.12,y+h*b-h*.03,h*.13,0,7);ctx.fill();}
+    const cols=['#ff6b6b','#ffd43b','#4dabf7','#51cf66','#cc5de8'];for(let i=0;i<5;i++){const a=i*Math.PI*2/5-Math.PI/2,px=x+w*.5+Math.cos(a)*h*.3,py=y+h*.5+Math.sin(a)*h*.26;ctx.strokeStyle=cols[i];ctx.lineWidth=4;ctx.beginPath();ctx.arc(px,py,h*.09,0,7);ctx.stroke();ctx.fillStyle=cols[i];ctx.beginPath();ctx.arc(px,py,h*.05,0,7);ctx.fill();}ctx.restore();}
+};

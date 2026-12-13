@@ -12,11 +12,11 @@ function pgQuiet(p){p.in.mx=0;p.in.my=0;}
 function pgFast(p){return Math.hypot(p.vx,p.vy)>70;}
 function pgPlayers(g,pose,sub,h){   // all robots, back to front, with name tags and speech bubbles
   const L=players.slice().sort((a,b)=>a.y-b.y),hh=h||70;
-  for(const p of L){const ps=g.won?'cheer':(p.stun>0?'think':(pose?pose(p):(p.moving?'run':'idle')));
+  for(const p of L){if(p.hid)continue;const ps=g.won?'cheer':(p.stun>0?'think':(pose?pose(p):(p.moving?'run':'idle')));
     ctx.save();if(p.stun>0&&Math.floor(animClock*12)%2)ctx.globalAlpha=.55;
     drawBot(p,p.x,p.y,hh,ps,p.face,{bob:p.moving?Math.sin(animClock*10+p.i)*2:0});ctx.restore();
     drawTag(p,p.x,p.y-hh-24,p.bot?CNAMES[p.i]+' bot':CNAMES[p.i],sub?sub(p):'');}
-  for(const p of players)drawSay(p,p.x,p.y-118);
+  for(const p of players)if(!p.hid)drawSay(p,p.x,p.y-118);
 }
 function pgPanel(x,y,w,h,col){rrect(x,y,w,h,18,col||'rgba(14,22,48,.82)','rgba(255,255,255,.3)',2);}
 function pgSignal(x,y,on,s){s=s||1;rrect(x-22*s,y-62*s,44*s,124*s,14*s,'#2b3350','#111827',3);   // traffic light: on = 'red' | 'yellow' | 'green'

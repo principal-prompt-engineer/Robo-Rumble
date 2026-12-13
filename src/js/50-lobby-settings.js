@@ -42,10 +42,11 @@ const ROW={
  rounds:{note:'Best of 3 or 5 adds the points up over several rounds.',def:()=>CFG.series===5,label:'Rounds',val:()=>CFG.series===1?'1 (single round)':'Best of '+CFG.series+' (running totals)',adj:d=>{CFG.series=cyc(SERIES,CFG.series,d);saveCfg();}},
  screen:Object.assign({},S('screen'),{def:()=>CFG.screen==='vertical',note:'Side by side gives every robot a tall column, stacked gives rows, grid fills a block.'}),map:Object.assign({},S('map'),{def:()=>CFG.map==='off',note:'A standings bar shows how far each robot is.'}),
 
+ thelp:{label:'Computer players',note:'How many computer robots join the people. None is best when there are three or more people. The games need three jobs, so with fewer than three people computer robots fill up to three.',def:()=>CFG.tai<=0,val:()=>{const n=Math.max(0,CFG.tai|0);return n===0?'None: only the people':n+(n===1?' computer player':' computer players');},adj:d=>{const o=[0,1,2,3];let i=o.indexOf(Math.max(0,CFG.tai|0));if(i<0)i=0;CFG.tai=o[(i+d+o.length)%o.length];saveCfg();}},
  cpu:{note:'Computer robots fill the empty seats.',def:()=>CFG.ai===3,label:'CPU players',val:()=>String(Math.min(CFG.ai,maxAI())),adj:d=>{CFG.ai=clamp(Math.min(CFG.ai,maxAI())+d,0,maxAI());saveCfg();}}};
 const modeOptions=()=>(curMode().options?curMode().options():[]);
-/* Team up shows only Play style and Game: no length, rounds, split screen, map or CPU count (one shared screen, helper robots fill to four, no series) */
-const lobbyRows=()=>(teamAvailable()?[ROW.style]:[]).concat(isTeam()?[ROW.game]:[ROW.game,ROW.length,ROW.rounds,ROW.cpu].concat(modeOptions().filter(o=>o.lobby),[ROW.screen,ROW.map]));   // grouped: GAME rows first, then DISPLAY
+/* Team up shows only Play style and Game: no length, rounds, split screen, map or CPU count (one shared screen, computer players set here (default none), no series) */
+const lobbyRows=()=>(teamAvailable()?[ROW.style]:[]).concat(isTeam()?[ROW.game,ROW.thelp]:[ROW.game,ROW.length,ROW.rounds,ROW.cpu].concat(modeOptions().filter(o=>o.lobby),[ROW.screen,ROW.map]));   // grouped: GAME rows first, then DISPLAY
 const gameRows=()=>(teamAvailable()?[ROW.style]:[]).concat(isTeam()?[ROW.game]:[ROW.game,ROW.length,ROW.rounds,ROW.cpu].concat(modeOptions()));
 function optionsChanged(){   // changing shared options clears every Ready so nobody is rushed into a round they did not agree to
   let any=false;for(const q of slots)if(q&&q.ready){q.ready=false;any=true;}

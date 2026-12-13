@@ -26,10 +26,10 @@ function startRound(next){   // next=true: another round of the same series (kee
   if(IS_TOUCH)document.getElementById('touch').style.visibility='visible';
 }
 /* ---------- Team up: the shell only knows "this mode runs the Team Time loop until it says done" ----------
-   Robots in the round: every human, then helper robots (CPU slots) up to at least four (Team Time's newRoles does that).
+   Robots in the round: every human, then helper robots (CPU slots) as many as the Computer players setting says (default none), but at least three robots always play (Team Time's newRoles does the roles).
    No countdown, no results table, no series points: the Team Time win overlay is the results screen, and a button press (or Back) returns to the lobby. */
 function startTeamRound(hum){
-  const m=curMode(),total=Math.max(4,hum.length),used=new Set(hum.map(p=>p.slot)),free=[];
+  const m=curMode(),total=teamTotal(hum.length),used=new Set(hum.map(p=>p.slot)),free=[];
   for(let i=0;i<6;i++)if(!used.has(i))free.push(i);      // helper colours: unused player colours first, never the white/pink ones (the sheet recolour only handles hues)
   const mk=(human,ci,extra)=>Object.assign({human,dev:null,slot:-1,tag:'CPU',label:'Helper',profName:'',lv:-1,assist:0,ci,color:COLORS[ci%8],score:0,prog:0,lastT:0,finished:false,finT:0,inv:0,out:false,team:-1,skill:1,wob:0,pose:'idle',poseT:0,poseAge:0,fx:[],g:null,lookDir:null},extra);
   players=hum.slice().sort((a,b)=>a.slot-b.slot).map(p=>mk(true,p.slot,{dev:p.dev,slot:p.slot,tag:'P'+(p.slot+1),label:p.name?'P'+(p.slot+1)+' '+p.name:'Player '+(p.slot+1),profName:p.name,lv:p.lv}));
@@ -37,7 +37,7 @@ function startTeamRound(hum){
   if(m.playlist)m.pos=0;
   state='play';roundT=0;doneT=0;cdT=0;holdMsg='';firstFinT=null;results=null;roundSaved=false;set.open=false;graceT=0;
   try{flushEdges();m.start();}
-  catch(e){   // Team Time must never take Robo Jam down with it: back to the lobby with a note
+  catch(e){   // Team Time must never take Robo Rumble down with it: back to the lobby with a note
     if(typeof console!=='undefined')console.error('Team game failed to start:',e);
     toLobby();lobbyMsg='That game could not start';lobbyMsgT=4;return;
   }

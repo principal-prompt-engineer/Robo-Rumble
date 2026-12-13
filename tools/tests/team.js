@@ -1,10 +1,10 @@
-// Team Time games inside the integrated Robo Jam build (fake-DOM harness, helper robots only; same idea as Team Time's own tools/test.js and tools/test-roles.js).
+// Team Time games inside the integrated Robo Rumble build (fake-DOM harness, helper robots only; same idea as Team Time's own tools/test.js and tools/test-roles.js).
 // Every game must be WON by helper robots alone with 3, 4 and 6 players (no failure state, no deadlock), roles must be random and doubled up evenly,
 // and Team Time must stay inside its one namespace.
 const h=require('./_harness')(process.argv[2]);const {ev,assert}=h;
 const N=ev('TT.GAMES.length'),names=ev('TT.GAMES.map(g=>g.name)');
 const grp=ev('TT.GAMES.map(g=>g.group)');
-assert(N===27&&grp.filter(x=>x==='team').length===13&&grp.filter(x=>x==='play').length===14,'thirteen team games and fourteen playground games registered ('+names.join(', ')+')');
+assert(N===47&&grp.filter(x=>x==='team').length===33&&grp.filter(x=>x==='play').length===14,'thirty-three team games and fourteen playground games registered ('+names.join(', ')+')');
 assert(ev('typeof TT')==='object'&&ev('typeof FireGame')==='undefined'&&ev('typeof newRoles')==='undefined'&&ev('typeof handOver')==='undefined'&&ev('typeof botKit')==='undefined','Team Time lives inside the namespace TT (its game objects and kit are not global)');
 for(const n of [3,4,6])for(let i=0;i<N;i++){
   ev('TT.test.start('+i+','+n+')');
@@ -20,6 +20,61 @@ for(let i=0;i<N;i++){
   assert(valid&&ks.filter(x=>seen[x]>3).length>=3,names[i]+': roles are random with 3 players '+JSON.stringify(seen));
   assert(even,names[i]+': with 4 to 6 players every job is held and the jobs are doubled up evenly');
 }
+// Cat Wash with four or more robots: a job done by two robots gets two stations, the cats wear a colour and every robot works on its own colour only
+{const ci=ev("TT.GAMES.findIndex(g=>g.id==='cats')");let lanesOk=true,baysOk=true,won=0,total=0;
+ for(const n of [4,5,6])for(let k=0;k<8;k++){ev('TT.test.start('+ci+','+n+')');
+  const g=ev('(()=>{const g=TT.test.game,cnt=[0,1,2].map(r=>g.roles.filter(v=>v===r).length);return {cnt,tubs:g.tubs.length,dry:g.dryers.length,lanes:g.lanes,tags:g.cats.map(c=>c.tag),cl:TT.test.players.map(p=>p.cl),roles:g.roles.slice()};})()');
+  if(g.tubs!==(g.cnt[1]>1?2:1)||g.dry!==(g.cnt[2]>1?2:1))baysOk=false;
+  if(g.lanes!==2||g.tags.some(t=>!t)||g.cl.some((c,i)=>(g.cnt[g.roles[i]]>1)!==(c>=0)))lanesOk=false;
+  ev('TT.draw(0,0,1280,720)');total++;if(ev('TT.test.run(240)').won)won++;}
+ assert(baysOk,'Cat Wash: a job with two robots gets two tubs / two dryers, a single robot keeps one');
+ assert(lanesOk,'Cat Wash: with 4 to 6 robots every cat wears a colour and exactly the robots of a doubled job have a colour');
+ assert(won===total,'Cat Wash with 4 to 6 helper robots is always won ('+won+'/'+total+')');
+ ev('TT.test.start('+ci+',3)');assert(ev('TT.test.game.lanes')===1&&ev('TT.test.game.cats.every(c=>c.tag===null)'),'Cat Wash with three robots: no colours, one station each (as before)');
+ // a wrong-coloured cat is refused by a robot of a doubled job
+ let tried=false;for(let k=0;k<60&&!tried;k++){ev('TT.test.start('+ci+',6)');const r=ev('(()=>{const g=TT.test.game,w=TT.test.players.filter(p=>g.roles[p.i]===1);return g.laneOk({lane:0},w[0])!==g.laneOk({lane:0},w[1]);})()');tried=true;assert(r,'Cat Wash: of two washers only the one with the cat\'s colour may take it');}
+}
+// Sardines (hide and seek): once the hider is in a bush it is marked hidden, and the drawing code skips hidden robots completely
+{const hi=ev("TT.GAMES.findIndex(g=>g.id==='sardines')");ev('TT.test.start('+hi+',4)');ev('TT.test.step(1/60)');ev('TT.test.game.hide(0)');
+  assert(ev('TT.test.players[TT.test.game.h].hid===true'),'sardines: the hider is hidden once in a bush');
+  let ok=true;try{ev('TT.draw(0,0,1280,720)');}catch(e){ok=false;}assert(ok,'sardines: draws with a hidden robot');
+}
+// Simon Says: helper robots follow every order (no failed round) also with 5 and 6 robots on one mat
+{const si2=ev("TT.GAMES.findIndex(g=>g.id==='simon')");let bad=0,rounds=0;
+ for(const n of [3,5,6])for(let k=0;k<4;k++){ev('TT.test.start('+si2+','+n+')');
+  const r=ev("(()=>{const g=TT.test.game;let last='',b=0,c=0;for(let s=0;s<60*300&&!g.won;s++){TT.test.step(1/60);if(g.ph==='result'&&last!=='result'){c++;if(!g.good)b++;}last=g.ph;}return {b,c};})()");bad+=r.b;rounds+=r.c;}
+ assert(bad===0&&rounds>=60,'Simon Says: helper robots never fail an order with 3, 5 or 6 robots ('+bad+' failed of '+rounds+' rounds)');}
+// The nine games for little ones (v11): rules that must hold, and tables with children (stand-ins) plus helper robots, also when a child starts late
+{const gi=id=>ev("TT.GAMES.findIndex(g=>g.id==='"+id+"')");
+ // Rainbow Bridge: a missed press only makes the green zone bigger
+ ev('TT.test.start('+gi('rainbow')+',3)');ev('(()=>{const g=TT.test.game;g.paint=1;g.t=0;g.miss=0;const p=TT.test.players.find(q=>g.role(q)===1);p.x=1040;p.y=470;p.in={mx:0,my:0,act:false,pressed:true};g.t=Math.asin(.95)/1.35;g.update(1/60);})()');
+ assert(ev('TT.test.game.miss')===1&&ev('TT.test.game.paint')===1&&ev('TT.test.game.zone()')>.35,'Rainbow Bridge: a miss keeps the colour and makes the green zone bigger');
+ // Whale Song: a wrong note never ends the game, the whale just sings again
+ ev('TT.test.start('+gi('whale')+',3)');ev('(()=>{const g=TT.test.game;g.ph="turn";g.seq=[0,1,2];g.e=0;const p=TT.test.players[1];p.in={mx:0,my:0,act:false,pressed:true};g.update(1/60);})()');
+ assert(ev('TT.test.game.ph')==='again'&&ev('TT.test.game.song')===0,'Whale Song: a wrong note makes the whale sing the tune again (nothing is lost)');
+ // Dig for Treasure: no X (and no digging) unless BOTH lookouts hold
+ ev('TT.test.start('+gi('dig')+',3)');ev('(()=>{const g=TT.test.game;for(const p of TT.test.players){const r=g.role(p);if(r<2){p.x=[90,90][r];p.y=[250,520][r];p.in={mx:0,my:0,act:r===0,pressed:false};}}})()');
+ assert(ev('TT.test.game.xOn()')===false,'Dig for Treasure: one lookout alone does not show the X');
+ // Animal Taxi: nobody on the gas pedal means the taxi does not move
+ ev('TT.test.start('+gi('taxi')+',3)');ev('(()=>{const g=TT.test.game;g.bus.v=0;for(const p of TT.test.players){p.x=300;p.y=608;p.in={mx:0,my:0,act:true,pressed:false};}g.update(1/60);})()');
+ assert(ev('TT.test.game.bus.v')===0,'Animal Taxi: without the gas pedal the taxi stands still');
+ let bad=[];for(const id of ['rainbow','dragon','pizza','moon','rocket','dig','whale','snowman','taxi'])for(const [n,hu,late] of [[3,3,0],[4,2,8],[6,3,5]]){let w=0;for(let k=0;k<3;k++)if(ev('TT.test.runMixed('+gi(id)+','+n+','+hu+',300,'+late+')').won)w++;if(w<3)bad.push(id+' '+n+'/'+hu+'/'+late+' '+w+'/3');}
+ assert(bad.length===0,'the nine new games are won with children stand-ins plus helper robots, also when a child starts late '+bad.join(', '));}
+// The second wave of games (v12): fairness and respawn rules
+{const gi=id=>ev("TT.GAMES.findIndex(g=>g.id==='"+id+"')");
+ // Moon Mission: the eight steps are shared out evenly (nobody has more than one turn more than anybody else), and nobody is in charge of two steps in a row when there are two or more robots
+ let fair=true,noRepeat=true;for(const n of [3,4,5,6])for(let k=0;k<6;k++){ev('TT.test.start('+gi('mission')+','+n+')');const o=ev('TT.test.game.owners'),c=Array.from({length:n},(_,x)=>o.filter(v=>v===x).length);if(Math.max(...c)-Math.min(...c)>1)fair=false;if(o.some((v,i)=>i&&v===o[i-1]))noRepeat=false;}
+ assert(fair,'Moon Mission: the eight steps are shared out evenly between 3 to 6 robots');assert(noRepeat,'Moon Mission: nobody is in charge of two steps in a row');
+ // Ambulance: the jobs rotate after every patient, so over three patients everybody does every job (3 robots)
+ ev('TT.test.start('+gi('ambulance')+',3)');const jobs=[0,1,2].map(c=>ev('TT.test.players.map(p=>(p.i+'+c+')%3)'));assert([0,1,2].every(i=>new Set(jobs.map(j=>j[i])).size===3),'Ambulance Rescue: every robot gets every job over the three patients');
+ // Jungle Jump: a robot that falls into the river comes back at the checkpoint
+ ev('TT.test.start('+gi('jungle')+',3)');ev('(()=>{const g=TT.test.game,p=TT.test.players[0];p.y=800;p.inv=0;g.update(1/60);})()');assert(ev('TT.test.players[0].dead')>0,'Jungle Jump: falling into the river sends a robot to respawn');
+ ev('(()=>{const g=TT.test.game,p=TT.test.players[0];p.in={mx:0,my:0,act:false,pressed:false};for(let i=0;i<70;i++){p.in={mx:0,my:0,act:false,pressed:false};g.update(1/60);}})()');assert(ev('TT.test.players[0].dead<=0&&TT.test.players[0].y<740'),'Jungle Jump: the fallen robot is back after a moment');
+ ev('TT.test.start('+gi('jungle')+',3)');ev('(()=>{const g=TT.test.game,p=TT.test.players[0];p.falls=3;g.cp=1;g.spawn(p,0);})()');assert(ev('TT.test.players[0].x')>900&&ev('TT.test.players[0].y')<400,'Jungle Jump: after three falls in a row a helping hand lifts the robot ahead');
+ // Skydive: a formation is only made when everybody is in place and holding
+ ev('TT.test.start('+gi('skydive')+',3)');ev('(()=>{const g=TT.test.game;g.ph="form";const S=g.slots();TT.test.players.forEach((p,i)=>{p.x=S[i].x;p.y=S[i].y;p.in={mx:0,my:0,act:i>0,pressed:false};});g.hold=0;g.update(.5);})()');assert(ev('TT.test.game.hold')===0,'Skydive: no formation while one robot is not holding the button');
+ let bad=[];for(const id of ['fishing','butterfly','climb','puffling','carnival','hub','cops','ambulance','skydive','mission','jungle'])for(const [n,hu,late] of [[3,3,0],[4,2,8],[6,3,5]]){let w=0;for(let k=0;k<2;k++)if(ev('TT.test.runMixed('+gi(id)+','+n+','+hu+',320,'+late+')').won)w++;if(w<2)bad.push(id+' '+n+'/'+hu+'/'+late+' '+w+'/2');}
+ assert(bad.length===0,'the eleven new games are won with children stand-ins plus helper robots, also when a child starts late '+bad.join(', '));}
 // Shape Builders needs a child's own crew for some pieces: robots must wait politely, help the child's piece (all of them, never split) and never deadlock, also when the child arrives late
 const si=ev("TT.GAMES.findIndex(g=>g.id==='shape')");
 for(const [n,hu,late] of [[3,1,0],[3,2,25],[4,1,25],[4,3,0],[6,3,25]]){let w=0;for(let k=0;k<4;k++)if(ev('TT.test.runMixed('+si+','+n+','+hu+',240,'+late+')').won)w++;

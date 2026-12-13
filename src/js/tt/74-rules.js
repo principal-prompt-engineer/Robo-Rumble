@@ -7,8 +7,8 @@ const SimonGame={id:'simon',name:'Simon Says',color:'#4dabf7',group:'play',
   progress(){return this.ok+'/'+SIMON_WIN+' rounds'+(this.won?' WON':'');},
   onMat(p,m){return dist(p.x,p.y,SIMON_MAT[m].x,SIMON_MAT[m].y)<88;},
   next(){const says=Math.random()<.72,types=says?['mat','mat','press','freeze']:['mat','press'],type=types[Math.floor(Math.random()*types.length)];
-    this.cmd={says,type,col:Math.floor(Math.random()*3),dur:type==='mat'?4.6:3.3};this.ph='cmd';this.pt=0;sfx('oops');
-    for(const p of players){p.pc=false;p.mv=false;p.did=false;p.dly=rnd(.5,1.2);}},
+    this.cmd={says,type,col:Math.floor(Math.random()*3),dur:type==='mat'?5.4:3.4};this.ph='cmd';this.pt=0;sfx('oops');
+    for(const p of players){p.pc=false;p.mv=false;p.did=false;p.dly=rnd(.3,.9);}},
   text(){const c=this.cmd;return (c.says?'Simon says: ':'')+(c.type==='mat'?'stand on the '+SIMON_N[c.col]+' mat!':(c.type==='press'?'press your button!':'FREEZE!'));},
   update(dt){this.t+=dt;pgTick(dt);this.pt+=dt;
     if(!this.won){
@@ -25,17 +25,22 @@ const SimonGame={id:'simon',name:'Simon Says',color:'#4dabf7',group:'play',
     winTick(this,dt);},
   bot(p,dt){const K=botKit(p,dt),I=K.I;if(this.won)return I;const c=this.cmd,n=players.length,home=pgHome(p.i,n,400);
     if(this.ph==='cmd'){p.dly-=dt;
-      if(c.says){if(p.dly>0)return I;if(c.type==='mat'){const m=SIMON_MAT[c.col];K.goto(m.x+(p.i-(n-1)/2)*38,m.y,8);}else if(c.type==='press'&&!p.did){K.press(.2);p.did=true;}return I;}
+      if(c.says){if(p.dly>0)return I;if(c.type==='mat'){const m=SIMON_MAT[c.col];K.goto(m.x+((p.i%3)-1)*44,m.y+(Math.floor(p.i/3)-(n>3?.5:0))*34,8);}else if(c.type==='press'&&!p.did){K.press(.2);p.did=true;}return I;}
       if(c.type==='mat'&&this.onMat(p,c.col)){K.goto(home.x,home.y,8);}return I;}
     if(this.ph==='result'||this.ph==='pre'){K.goto(home.x,home.y,10);}return I;},
   draw(){ctx.save();ctx.drawImage(this.layer,0,0);const c=this.cmd;
-    SIMON_MAT.forEach((m,i)=>{const hot=this.ph==='cmd'&&c.type==='mat'&&c.col===i;ctx.save();ctx.globalAlpha=hot?1:.85;rrect(m.x-92,m.y-52,184,104,24,PG_C[i],hot?'#fff':'#243050',hot?6:3);ctx.restore();txt(SIMON_N[i],m.x,m.y+8,24,'#fff');});
+    SIMON_MAT.forEach((m,i)=>{const hot=this.ph==='cmd'&&c.type==='mat'&&c.col===i;ctx.save();ctx.globalAlpha=hot?1:.85;rrect(m.x-92,m.y-52,184,104,24,PG_C[i],hot?'#fff':'#243050',hot?6:3);ctx.restore();txt(SIMON_N[i],m.x,m.y+11,32,'#fff');});
     const S=pgNpc(7,'#4dabf7',640,250),says=this.ph==='cmd'&&c.says;drawBot(S,640,250,128,says?'cheer':(this.ph==='cmd'?'think':'idle'),1,{hat:'helmet'});drawTag(S,640,96,'SIMON','');
-    if(this.ph==='cmd'||this.ph==='result'){const txtMsg=this.ph==='cmd'?this.text():this.msg,good=this.ph==='result'?this.good:says;pgPanel(W/2+100,100,500,70,good||says?'#ffd23fee':'rgba(150,160,180,.92)');
-      ctx.save();ctx.font='900 24px '+FONT;const w=ctx.measureText(txtMsg).width;ctx.restore();txt(txtMsg,W/2+350,146,Math.min(26,26*470/Math.max(470,w)),says||this.ph==='result'&&good?'#243050':'#fff');
+    if(this.ph==='cmd'||this.ph==='result'){   // big dark panel + white text so it can be read from the sofa: a gold frame means "Simon says", a grey frame means do NOTHING
+      const res=this.ph==='result',good=res&&this.good,fr=res?(good?'#7ee081':'#ff8f8f'):(says?'#ffd23f':'#aab4c8');
+      rrect(700,74,540,128,22,'rgba(14,22,48,.95)',fr,6);
+      const fit=(str,sz,wMax)=>{ctx.save();ctx.font='900 '+sz+'px '+FONT;const w=ctx.measureText(str).width;ctx.restore();return Math.min(sz,sz*wMax/Math.max(wMax,w));};
+      if(res){const m=this.msg;txt(m,970,152,fit(m,38,520),good?'#9bffb0':'#ffc2c2');}
+      else{txt(says?'SIMON SAYS:':'Simon did NOT say',970,112,26,says?'#ffd23f':'#d5dbe8');
+        const cmd=c.type==='mat'?'stand on the '+SIMON_N[c.col]+' mat!':(c.type==='press'?'press your button!':'FREEZE!');txt(cmd,970,168,fit(cmd,44,520),'#fff');}
       if(this.ph==='cmd')ring(640,128,34,Math.min(1,this.pt/c.dur),says?'#ffd23f':'#9aa4b8');}
     pgPlayers(this,p=>this.ph==='cmd'&&c.says&&c.type==='freeze'?'stamp':(p.moving?'run':'idle'));
-    ctx.restore();pgHud('GOOD ROUNDS',SIMON_WIN,this.ok,()=>'#4dabf7');tipBar(this,'Do what Simon says, but ONLY when he says \u201CSimon says\u201D (gold bubble)! A grey bubble means: do NOTHING.',22);
+    ctx.restore();pgHud('GOOD ROUNDS',SIMON_WIN,this.ok,()=>'#4dabf7');tipBar(this,'Do what Simon says, but ONLY when he says \u201CSimon says\u201D (gold frame)! A grey frame means: do NOTHING.',22);
     if(this.won)winOverlay(this,'SIMON SAYS: WELL DONE!','Everybody listened!',250);},
   thumb(x,y,w,h,t){ctx.save();rr(x,y,w,h,16);ctx.clip();const g=ctx.createLinearGradient(0,y,0,y+h);g.addColorStop(0,'#bfe3ff');g.addColorStop(1,'#8fc6f0');ctx.fillStyle=g;ctx.fillRect(x,y,w,h);
     for(let i=0;i<3;i++)rrect(x+w*(.1+i*.3),y+h*.74,w*.26,h*.18,10,PG_C[i],'#243050',3);const s=h/270*1.7,cx=x+w*.3,cy=y+h*.62;ctx.fillStyle='#4dabf7';ctx.strokeStyle='#243050';ctx.lineWidth=3;rr(cx-18*s,cy-44*s,36*s,52*s,12);ctx.fill();ctx.stroke();

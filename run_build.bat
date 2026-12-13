@@ -1,8 +1,8 @@
 @echo off
-rem One click: build dist\robo-jam.html from src\ (+ art\) and open it in your default browser.
+rem One click: build dist\robo-rumble.html from src\ (+ art\) and open it in your default browser.
 rem Uses Node.js if installed (also checks the code), otherwise PowerShell (built into Windows).
 cd /d "%~dp0"
-echo Building Robo Jam...
+echo Building Robo Rumble...
 echo.
 
 where node >nul 2>nul
@@ -20,14 +20,14 @@ if errorlevel 1 (
   exit /b 1
 )
 
-if not exist "dist\robo-jam.html" (
+if not exist "dist\robo-rumble.html" (
   echo.
-  echo *** dist\robo-jam.html was not created. ***
+  echo *** dist\robo-rumble.html was not created. ***
   pause
   exit /b 1
 )
 
 echo.
-echo Opening dist\robo-jam.html ...
-start "" "dist\robo-jam.html"
+echo Opening dist\robo-rumble.html ...
+start "" "dist\robo-rumble.html"
 timeout /t 3 >nul

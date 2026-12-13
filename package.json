@@ -1,8 +1,8 @@
 {
-  "name": "robo-jam",
+  "name": "robo-rumble",
   "version": "1.0.0",
   "private": true,
-  "description": "Robo Jam: demo game and shell for the game-template skills",
+  "description": "Robo Rumble: demo game and shell for the game-template skills",
   "scripts": {
     "build": "node tools/build.js",
     "test": "node tools/build.js --test",

@@ -1,10 +1,10 @@
 #!/usr/bin/env node
-/* Browser test of Team up inside the integrated build (dist/robo-jam.html), real Chromium via Playwright:
+/* Browser test of Team up inside the integrated build (dist/robo-rumble.html), real Chromium via Playwright:
    fresh load, join with keyboard and a mocked gamepad, Play style row, picture above the selector, every team game started from the lobby, keyboard + pad drive
    the robots (stick and the HELD big button), Esc / Start pause and resume, the win flow and return to the lobby, no console errors, and 50 start/leave cycles
    without growth. Saves screenshots to shots-team/.  Usage: node tools/test-team-browser.js   (needs playwright + chromium) */
 const {chromium}=require('playwright'),path=require('path'),fs=require('fs');
-const file='file://'+path.resolve(__dirname,'../dist/robo-jam.html'),out=path.resolve(__dirname,'../shots-team');fs.mkdirSync(out,{recursive:true});
+const file='file://'+path.resolve(__dirname,'../dist/robo-rumble.html'),out=path.resolve(__dirname,'../shots-team');fs.mkdirSync(out,{recursive:true});
 let bad=0;const ok=(c,m)=>{console.log((c?'ok  : ':'FAIL: ')+m);if(!c){bad++;process.exitCode=1;}};
 (async()=>{
   const b=await chromium.launch({args:['--js-flags=--expose-gc']});
@@ -14,8 +14,8 @@ let bad=0;const ok=(c,m)=>{console.log((c?'ok  : ':'FAIL: ')+m);if(!c){bad++;pro
   const p=await ctxb.newPage(),errs=[];p.on('pageerror',e=>errs.push(e.message));p.on('console',m=>{if(m.type()==='error')errs.push(m.text());});
   await p.goto(file);await p.waitForTimeout(1500);
   const ev=(f,a)=>p.evaluate(f,a),st=()=>ev(()=>state);
-  ok(await ev(()=>typeof TT==='object'&&TT.GAMES.length===27),'Team Time loaded: thirteen team games + fourteen playground games in one namespace');
-  ok(await ev(()=>Object.keys(ART.img).filter(k=>k.startsWith('lvl_tt_')).length===30),'pictures for all 27 games, Surprise me! and the two playlists are embedded');
+  ok(await ev(()=>typeof TT==='object'&&TT.GAMES.length===47),'Team Time loaded: thirty-three team games + fourteen playground games in one namespace');
+  ok(await ev(()=>Object.keys(ART.img).filter(k=>k.startsWith('lvl_tt_')).length===50),'pictures for all 47 games, Surprise me! and the two playlists are embedded');
   await p.screenshot({path:out+'/00-prejoin.png'});
   // join: keyboard 1 (arrows, Enter) and keyboard 2 (WASD, Space)
   await p.keyboard.press('Enter');await p.keyboard.press('Space');await p.waitForTimeout(200);
@@ -26,7 +26,7 @@ let bad=0;const ok=(c,m)=>{console.log((c?'ok  : ':'FAIL: ')+m);if(!c){bad++;pro
   const nUp=await ev(()=>lobbyRows().length);for(let i=0;i<nUp;i++)await p.keyboard.press('ArrowUp');
   await p.keyboard.press('ArrowRight');await p.waitForTimeout(500);
   ok(await ev(()=>CFG.style==='team'&&isTeam()&&curMode().id==='tt_teamall'),'Right on Play style switches to Team up (first entry: all team games)');
-  ok(await ev(()=>lobbyRows().map(r=>r.label).join()==='Play style,Game'),'Team up hides Length, Rounds, Screen, Map and CPU players');
+  ok(await ev(()=>lobbyRows().map(r=>r.label).join()==='Play style,Game,Computer players'),'Team up hides Length, Rounds, Screen, Map and CPU players and has a Computer players row');
   ok(await ev(()=>slots.filter(Boolean).every(q=>q.row>=-lobbyRows().length)),'cursors stay on rows that exist after switching');
   await p.screenshot({path:out+'/02-lobby-team.png'});
   ok(await ev(()=>artOK('lvl_tt_teamall')),'the picture of the team game is loaded and shown above the selector');
@@ -45,7 +45,7 @@ let bad=0;const ok=(c,m)=>{console.log((c?'ok  : ':'FAIL: ')+m);if(!c){bad++;pro
     await ev(g=>{CFG.tmode=g;buildWorld(true);for(const q of slots)if(q)q.ready=true;},g);
     await p.waitForTimeout(2900);
     const s=await ev(()=>({state,active:TT.active,n:TT.test.players.length,humans:players.filter(c=>c.human).length}));
-    ok(s.state==='play'&&s.active&&s.n===4&&s.humans===2,names[g]+': starts from the lobby with 2 players + 2 helper robots (4 robots)');
+    ok(s.state==='play'&&s.active&&s.n===3&&s.humans===2,names[g]+': starts from the lobby with 2 players + 1 computer player (three robots is the minimum)');
     await p.waitForTimeout(1500);if(g%3===0||g===NT-1)await p.screenshot({path:out+'/10-play-'+g+'.png'});
     await ev(()=>toLobby());
     ok(await ev(()=>!TT.active&&TT.test.fx===0&&state==='lobby'),names[g]+': leaving releases the game');
@@ -61,16 +61,22 @@ let bad=0;const ok=(c,m)=>{console.log((c?'ok  : ':'FAIL: ')+m);if(!c){bad++;pro
   const pb=await ev(()=>({pos:curMode().pos,name:TT.test.game.name,state,active:TT.active}));
   ok(pa.pos===0&&pb.pos===1&&pb.state==='play'&&pb.active&&pa.name!==pb.name,'All team games: finishing a game starts the next one with the same robots');
   await ev(()=>toLobby());
+  // Helper robots = None: only the people (but the games still need three robots)
+  await ev(()=>{CFG.style='team';CFG.tmode=1;CFG.tai=0;buildWorld(true);for(const q of slots)if(q)q.ready=true;});await p.waitForTimeout(2900);
+  ok(await ev(()=>TT.test.players.length===Math.max(3,players.filter(c=>c.human).length)&&TT.test.players.filter(q=>q.bot).length===Math.max(0,3-players.filter(c=>c.human).length)),'Helper robots None: only the people play (topped up to three robots if fewer)');
+  await ev(()=>{CFG.tai=-1;toLobby();});   // an old saved Automatic (-1) must act like None
+  ok(await ev(()=>{CFG.tai=-1;return teamTotal(3)===3&&teamTotal(2)===3&&teamTotal(1)===3&&(CFG.tai=0,teamTotal(4)===4&&(CFG.tai=2,teamTotal(4)===6&&teamTotal(3)===5))&&(CFG.tai=0,true);}),'Computer players: None by default, old Automatic counts as None, minimum three robots, maximum six');
+  ok(await ev(()=>CFG.tai===0&&lobbyRows().find(r=>r.label==='Computer players').val()==='None: only the people'),'Computer players row shows None: only the people by default');
   // Playground: its own Play style, every school game (and Surprise me!) starts from the lobby with 2 players + 1 helper robot
   await ev(()=>{CFG.style='play';CFG.pmode=0;buildWorld(true);});
-  ok(await ev(()=>curMode().id==='tt_playmix'&&lobbyRows().map(r=>r.label).join()==='Play style,Game'&&artOK('lvl_tt_playmix')),'Play style Playground shows Surprise me! first, with its picture, and only Play style + Game');
+  ok(await ev(()=>curMode().id==='tt_playmix'&&lobbyRows().map(r=>r.label).join()==='Play style,Game,Computer players'&&artOK('lvl_tt_playmix')),'Play style Playground shows Surprise me! first, with its picture, and only Play style + Game');
   await p.screenshot({path:out+'/04-lobby-playground.png'});
   const pn=await ev(()=>PLAY_MODES.map(m=>m.name));
   for(let g=0;g<pn.length;g++){
     await ev(g=>{CFG.style='play';CFG.pmode=g;buildWorld(true);for(const q of slots)if(q)q.ready=true;},g);
     await p.waitForTimeout(2900);
     const s=await ev(()=>({state,active:TT.active,n:TT.test.players.length}));
-    ok(s.state==='play'&&s.active&&s.n===4,pn[g]+': starts from the lobby with 2 players + 2 helper robots');
+    ok(s.state==='play'&&s.active&&s.n===3,pn[g]+': starts from the lobby with 2 players + 1 computer player');
     await p.waitForTimeout(1200);if(g%4===0||g===pn.length-1)await p.screenshot({path:out+'/11-play-'+g+'.png'});
     await ev(()=>toLobby());
     ok(await ev(()=>!TT.active&&state==='lobby'),pn[g]+': leaving releases the game');
@@ -102,8 +108,11 @@ let bad=0;const ok=(c,m)=>{console.log((c?'ok  : ':'FAIL: ')+m);if(!c){bad++;pro
   await ev(()=>{window.__padOn=true;});await p.waitForTimeout(150);
   await ev(()=>{window.__pad.buttons[0].pressed=true;});await p.waitForTimeout(120);await ev(()=>{window.__pad.buttons[0].pressed=false;});await p.waitForTimeout(150);
   ok(await ev(()=>slots.filter(Boolean).length===3),'a gamepad joins (3 players)');
-  await ev(()=>{CFG.tmode=0;buildWorld(true);for(const q of slots)if(q)q.ready=true;});await p.waitForTimeout(2900);
-  ok(await ev(()=>TT.test.players.length===4&&players.filter(c=>c.human).length===3&&TT.test.players.filter(q=>q.bot).length===1),'three humans + one helper robot (four robots always play)');
+  await ev(()=>{CFG.tai=0;CFG.tmode=0;buildWorld(true);for(const q of slots)if(q)q.ready=true;});await p.waitForTimeout(2900);
+  ok(await ev(()=>TT.test.players.length===3&&players.filter(c=>c.human).length===3&&TT.test.players.filter(q=>q.bot).length===0),'three people and Computer players None: exactly three robots play, no computer player is added');
+  await ev(()=>toLobby());
+  await ev(()=>{CFG.tai=1;CFG.tmode=0;buildWorld(true);for(const q of slots)if(q)q.ready=true;});await p.waitForTimeout(2900);
+  ok(await ev(()=>TT.test.players.length===4&&players.filter(c=>c.human).length===3&&TT.test.players.filter(q=>q.bot).length===1),'three people + Computer players 1: four robots play');
   await ev(()=>{TT.test.game.intro=0;});
   const pid=await ev(()=>players.find(c=>c.dev&&c.dev.startsWith('pad:')).dev),pi=await ev(()=>players.findIndex(c=>c.dev&&c.dev.startsWith('pad:')));
   const px0=await ev(i=>TT.test.players[i].x,pi);await ev(()=>{window.__pad.axes[0]=1;});await p.waitForTimeout(600);await ev(()=>{window.__pad.axes[0]=0;});

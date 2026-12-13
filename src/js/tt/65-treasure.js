@@ -4,7 +4,7 @@ const TP_N=['STRONG','PUSHER','CLEARER'],TP_C=['#ff8fab','#4cc9f0','#ffd23f'],TP
 const TP_SAND=[[60,450,660,680],[440,200,670,680],[440,200,1040,430],[820,200,1050,590],[820,380,1240,610]],TP_WP=[[180,565],[555,565],[555,315],[935,315],[935,495],[1170,495]];   // wide path (230 px): there is always room to stand BEHIND the chest
 const inSand=(x,y,r)=>TP_SAND.some(a=>x>=a[0]+r&&x<=a[2]-r&&y>=a[1]+r&&y<=a[3]-r);
 const TreasureGame={
-  id:'treasure',name:'Treasure Push',blurb:'Push the heavy chest to the ship. Strong pushes double, and only the Clearer can roll the rocks away!',color:'#ff8fab',
+  id:'treasure',name:'Treasure Push',blurb:'Push the heavy chest to the ship! Anybody can push (more robots push faster), and only the Clearer can roll the big rocks away.',color:'#ff8fab',
   role(p){return this.roles[p.i];},
   init(){
     this.roles=newRoles();this.t=0;this.won=false;this.winT=0;this.layer=this.makeLayer();this.chest={x:180,y:565,vx:0,vy:0,rot:0};this.wp=1;
@@ -33,17 +33,19 @@ const TreasureGame={
     // push: players touching the chest and moving into it add their power
     let pw=0,pn=0,dx=0,dy=0;
     for(const p of players){const d=dist(p.x,p.y,C.x,C.y),m=CR+14;if(d<m){const nx=(p.x-C.x)/d,ny=(p.y-C.y)/d;p.x=C.x+nx*m;p.y=C.y+ny*m;}
-      if(d<m+22){const l=Math.hypot(p.in.mx,p.in.my);if(l>.3){const ux=p.in.mx/l,uy=p.in.my/l,al=ux*(-(p.x-C.x)/d)+uy*(-(p.y-C.y)/d);if(al>.3){const w=TP_POW[this.role(p)]*Math.max(.6,al);pw+=w;pn++;dx+=ux*w;dy+=uy*w;}}}}
-    const l=Math.hypot(dx,dy)||1,tv=(pw>=1.9&&pn>=2)?Math.min(170,85+(pw-2)*45):0;   // two or more robots pushing the right way (the Strong one counts double) get it rolling; more robots = faster
-    this.pw=pw;this.pn=pn;this.need=pn===1?1:0;C.vx=lerp(C.vx,dx/l*tv,1-Math.exp(-6*dt));C.vy=lerp(C.vy,dy/l*tv,1-Math.exp(-6*dt));
+      if(d<m+22){const l=Math.hypot(p.in.mx,p.in.my);if(l>.3){const ux=p.in.mx/l,uy=p.in.my/l,al=ux*(-(p.x-C.x)/d)+uy*(-(p.y-C.y)/d);if(al>-.1){const w=TP_POW[this.role(p)]*Math.max(.6,al);pw+=w;pn++;dx+=ux*w;dy+=uy*w;}}}}
+    this.advanceWp();const l0=Math.hypot(dx,dy)||1,T=TP_WP[this.wp],pl=Math.hypot(T[0]-C.x,T[1]-C.y)||1;let ux=dx/l0*.3+(T[0]-C.x)/pl*.7,uy=dy/l0*.3+(T[1]-C.y)/pl*.7;const ul=Math.hypot(ux,uy)||1;ux/=ul;uy/=ul;
+    const tv=pw>=.5?Math.min(175,62+pw*38):0;   // ANY robot walking into the chest gets it rolling (more robots, and the Strong one, are faster); the chest steers itself along the beach, so pushing roughly the right way is enough
+    this.pw=pw;this.pn=pn;this.need=0;C.vx=lerp(C.vx,ux*tv,1-Math.exp(-6*dt));C.vy=lerp(C.vy,uy*tv,1-Math.exp(-6*dt));
     const blockedBy=(x,y)=>!inSand(x,y,CR+34)||this.rocks.some(k=>!k.gone&&dist(x,y,k.x,k.y)<k.r+CR);
     let nx=C.x+C.vx*dt,ny=C.y+C.vy*dt;if(!blockedBy(nx,C.y))C.x=nx;else C.vx=0;if(!blockedBy(C.x,ny))C.y=ny;else C.vy=0;
     C.rot+=(Math.hypot(C.vx,C.vy)>5?.6:0)*dt*Math.sign(C.vx||1);if(tv>0&&Math.hypot(C.vx,C.vy)>20&&Math.random()<dt*10)fx({x:C.x-C.vx*.2,y:C.y+36,vy:-20,life:.5,size:3,col:'#e8d3a0'});if(!this.won&&dist(C.x,C.y,SHIP.x,SHIP.y)<80){winNow(this);}
     winTick(this,dt);
   },
+  advanceWp(){const C=this.chest;while(this.wp<TP_WP.length-1&&dist(C.x,C.y,TP_WP[this.wp][0],TP_WP[this.wp][1])<50)this.wp++;},
   bot(p,dt){
     const K=botKit(p,dt),I=K.I,r=this.role(p),C=this.chest;if(this.won)return I;
-    while(this.wp<TP_WP.length-1&&dist(C.x,C.y,TP_WP[this.wp][0],TP_WP[this.wp][1])<50)this.wp++;
+    this.advanceWp();
     const T=TP_WP[this.wp],l=Math.hypot(T[0]-C.x,T[1]-C.y)||1,ux=(T[0]-C.x)/l,uy=(T[1]-C.y)/l;
     const rk=this.rocks.find(k=>!k.gone);
     if(r===2&&rk){const cands=[];for(let a=0;a<8;a++){const an=a*Math.PI/4,x=rk.x+Math.cos(an)*97,y=rk.y+Math.sin(an)*97;if(inSand(x,y,14)&&dist(x,y,C.x,C.y)>58)cands.push([x,y]);}
@@ -59,8 +61,8 @@ const TreasureGame={
   drawGuide(t){if(this.won)return;const C=this.chest,T=TP_WP[this.wp],l=Math.hypot(T[0]-C.x,T[1]-C.y)||1,ux=(T[0]-C.x)/l,uy=(T[1]-C.y)/l;ctx.save();ctx.globalAlpha=.55;ctx.fillStyle='#fff';ctx.strokeStyle='#243050';ctx.lineWidth=2;
     for(let i=0;i<3;i++){const d=70+i*38+((t*40)%38),x=C.x+ux*d,y=C.y+uy*d;if(d>l-20)continue;ctx.save();ctx.translate(x,y);ctx.rotate(Math.atan2(uy,ux));ctx.beginPath();ctx.moveTo(-9,-11);ctx.lineTo(9,0);ctx.lineTo(-9,11);ctx.lineTo(-3,0);ctx.closePath();ctx.fill();ctx.stroke();ctx.restore();}ctx.restore();},
   /* push gauge above the chest: two full marks = rolling. One robot alone shows "bring a friend" */
-  drawGauge(t){if(this.won)return;const C=this.chest,pw=this.pw||0,k=clamp(pw/2,0,1),on=pw>=1.9&&(this.pn||0)>=2;ctx.save();ctx.translate(C.x,C.y-86);rrect(-40,-9,80,18,9,'rgba(14,22,48,.75)','rgba(255,255,255,.4)',2);rrect(-37,-6,Math.max(6,74*k),12,6,on?'#7ee081':'#ffd23f');
-    if(!on&&this.need)txt('bring a friend!',0,-24,14,'#fff');else if(!on&&pw===0&&this.t>6)txt('walk INTO the chest together',0,-24,14,'#fff');ctx.restore();},
+  drawGauge(t){if(this.won)return;const C=this.chest,pw=this.pw||0,k=clamp(pw/2.5,0,1),on=pw>=.5;ctx.save();ctx.translate(C.x,C.y-86);rrect(-40,-9,80,18,9,'rgba(14,22,48,.75)','rgba(255,255,255,.4)',2);rrect(-37,-6,Math.max(6,74*k),12,6,on?'#7ee081':'#ffd23f');
+    if(!on&&this.t>5)txt('walk INTO the chest to push it',0,-24,14,'#fff');ctx.restore();},
   drawRock(k,t){ctx.save();ctx.translate(k.x,k.y);shadowEll(8,36,70,20,.3);ctx.fillStyle='#8f949e';ctx.strokeStyle='#2c3347';ctx.lineWidth=3.5;ctx.beginPath();ctx.moveTo(-58,18);ctx.quadraticCurveTo(-64,-24,-26,-50);ctx.quadraticCurveTo(10,-66,44,-40);ctx.quadraticCurveTo(70,-10,56,26);ctx.quadraticCurveTo(0,44,-58,18);ctx.fill();ctx.stroke();ctx.fillStyle='#b3b8c2';ctx.beginPath();ctx.moveTo(-34,-22);ctx.quadraticCurveTo(-12,-48,16,-40);ctx.quadraticCurveTo(-6,-28,-22,-8);ctx.fill();ctx.strokeStyle='rgba(30,40,60,.4)';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(10,-20);ctx.lineTo(24,4);ctx.lineTo(14,22);ctx.stroke();
     if(k.prog>0.02)ring(0,-80,16,k.prog,'#ffd23f');ctx.restore();},
   drawChest(C,t){ctx.save();ctx.translate(C.x,C.y);shadowEll(6,32,50,14,.32);const w=Math.hypot(C.vx,C.vy)>10?Math.sin(t*10)*1.5:0;ctx.rotate(w*.02);

@@ -1,8 +1,8 @@
-# Robo Jam
+# Robo Rumble
 
 A same-screen party game in the spirit of *Buzz! Junior: Robo Jam*: up to four robots (humans and CPUs) compete at Robot Boot Camp in short buzzer-style minigames and the best robot becomes **Robot of the Month**. Built on the game-template shell (lobby, per-player difficulty with Adaptive, split screen, settings, pause, results, profiles, key rebinding, gamepads, touch). All code and art are original; only the idea is borrowed.
 
-**Play:** open `dist/robo-jam.html` in a browser (no server needed). **Rebuild:** `node tools/build.js` (or `run_build.bat` / `run_build.sh`). **Test:** `npm test`.
+**Play:** open `dist/robo-rumble.html` in a browser (no server needed). **Rebuild:** `node tools/build.js` (or `run_build.bat` / `run_build.sh`). **Test:** `npm test`.
 
 ## Controls (buzzer style)
 Every player has the big red button (**OK**) and four coloured buttons (**left, up, right, down**).
@@ -35,7 +35,7 @@ Every player has the big red button (**OK**) and four coloured buttons (**left, 
 
 The three **shared-screen** games put everybody in one arena (stick or arrows to move, big red button for the special move). They use the existing sprite poses (run is flipped to face left or right; dizzy, power and zap show hits, dashes and falls), so they need no new art. Buzzer games give every robot its own stage.
 
-**Boot Camp** plays a different game each round from all eighteen (Rounds = 1, 3 or 5 games, never repeating within a series). **Buzzer Rush** uses only the seven buzzer games and **Arena Bash** only the eleven arena games and hands out rank points to every robot, CPUs included; the last results screen crowns the Robot of the Month. Each game can also be played on its own (Game row in the lobby). Length (Short / Normal / Long) changes the time, track or number of stamps.
+**Boot Camp** plays a different game each round from all twenty-four (Rounds = 1, 3 or 5 games, never repeating within a series). **Buzzer Rush** uses only the eight buzzer games and **Arena Bash** only the eleven arena games and hands out rank points to every robot, CPUs included; the last results screen crowns the Robot of the Month. Each game can also be played on its own (Game row in the lobby). Length (Short / Normal / Long) changes the time, track or number of stamps.
 
 ## Difficulty (`LEVELS` in `src/js/10-levels-profiles.js`)
 Tiny / Easy / Normal / Pro / Adaptive change four numbers: `win` (size of hit windows), `slow` (speed of targets), `pen` (penalties) and `aid` (power per press). Adaptive blends Normal towards Tiny for whoever trails the leader (`ADAPT.FULL_GAP` is in progress units, 100 = one point).
@@ -73,8 +73,17 @@ In the lobby, **Play style** switches between *Compete* (the minigames above) an
 Third **Play style**: *Playground*, with **Surprise me!** and 14 gentle school games for the whole family: What's the Time Mr Wolf, Red Light Green Light, Musical Statues, Musical Chairs, Pass the Parcel, Tag, Stuck in the Mud, Duck Duck Goose, Simon Says, Hopscotch, Egg and Spoon, Capture the Flag, Dodge Ball and Sardines. Nobody is knocked out and everybody wins together. Code in `src/js/tt/70-play-kit.js` .. `75-field.js`; see section 12.7 of `handover.md`.
 
 ## Team up and Playground (summary)
-**Team up** (13 cooperative games, always four robots: humans first, helper robots fill) and **Playground** (14 school games). Game row starts with **All team games** / **All school games**: they play every game one after another. Every game opens with a how-to-play card; **Pause > How to play** shows it again. New: **Sheep Round-up** and **Star Ship Crew** (four jobs each); **Space Station Repair** has four rooms with four players.
+**Team up** (33 cooperative games, humans first, then the computer players you choose, at least three robots in all) and **Playground** (14 school games). Game row starts with **All team games** / **All school games**: they play every game one after another. Every game opens with a how-to-play card; **Pause > How to play** shows it again. New: **Sheep Round-up** and **Star Ship Crew** (four jobs each); **Space Station Repair** has four rooms with four players.
 
 **Lobby:** grouped round options with a live preview card, `•` on changed values and a one-line description of the selected row. **Ski Slalom** (Compete) uses the vertical split screen.
 
 **Star Ship Crew:** a real spaceship with five shared stations (engine, two cannons, shield, pilot) and fewer crew than stations, so everybody keeps moving.
+
+**New in Compete:** Putt Putt Golf, Jungle Dash (run and jump), Snake Pit, Frog Crossing, Ski Jump (turns, hold and release) and Circle Breakout.
+
+**Team up options:** *Computer players* is None by default (only the people; with fewer than three people computer robots fill up to three because the games need three jobs) or 1 to 3. An old saved "Automatic" setting counts as None.
+
+**Name:** the game is called *Robo Rumble* (it was *Robo Jam*). Saved settings keep their old storage key on purpose, see handover section 20.
+
+## Gemini art (v13)
+`art_src/gemini/` holds the original Gemini pictures (`lobby/<id>.jpg`, `kits/<name>.jpg`). `python3 tools/build_kits.py` turns them into game art: `art/lvl_tt_<id>.jpg` (480x270 lobby pictures) and `art/kit_<name>.png` (atlases of trimmed sprites on a transparent background, key colour removed) plus `src/js/77b-kit-atlas.js` (the cell list). Games draw a sprite with `ks('kit_x',index,x,y,height,{w,mid,flip,rot})` and keep their code drawing as the fallback when the picture is missing.

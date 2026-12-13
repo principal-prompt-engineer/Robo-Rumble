@@ -266,7 +266,7 @@ function drawPicRect(x,y,w,h){   // the game's picture, cropped to fill the box,
 }
 const LOBBY_GROUP={style:'GAME',game:'GAME',length:'GAME',rounds:'GAME',cpu:'GAME',screen:'DISPLAY',map:'DISPLAY'};
 let lobbyDesc='';   // one sentence about the row somebody is on; replaces the generic hint under the player cards
-function robotCount(){const h=slots.filter(Boolean).length;return isTeam()?Math.max(4,h):h+Math.min(CFG.ai,maxAI());}
+function robotCount(){const h=slots.filter(Boolean).length;return isTeam()?teamTotal(h):h+Math.min(CFG.ai,maxAI());}
 function splitDiagram(x,y,w,h,n,scr){   // separate filled panes with a small gap (never a box with lines through it)
   const d=splitDims(Math.max(1,n),scr),g=3,hum=slots.filter(Boolean);let k=0;
   for(let r=0;r<d.rows;r++){const inRow=Math.min(d.cols,n-r*d.cols),cw=(w-g*(inRow-1))/inRow,ch=(h-g*(d.rows-1))/d.rows;
@@ -326,7 +326,7 @@ function drawLobby(){
   ctx.fillStyle='rgba(0,0,0,.62)';ctx.fillRect(0,0,VW,VH);
   const cx=VW/2,compact=VH<640,j=slots.filter(Boolean),picOn=!compact&&j.length>0&&artOK('lvl_'+curMode().id);   // picOn: the game's picture is shown, so everything above it is a little tighter
   let y=Math.max(compact?34:46,VH*(compact?.09:(picOn?.1:.13)));
-  if(artOK('logo')){const H=Math.min(compact?50:(picOn?64:92),VW/8);artAt('logo',0,cx,y-H*.3,H);y+=compact?20:(picOn?30:50);}   // art: the logo
+  if(artOK('logo')){const H=Math.min(compact?50:(picOn?64:92),VW/9.5);artAt('logo',0,cx,y-H*.3,H);y+=compact?20:(picOn?30:50);}   // art: the logo
   else{txt(APP_TITLE,cx,y,Math.min(64,VW/10,compact?44:64),THEME.title,'center');y+=compact?26:42;}
   txt(isTeam()?(CFG.style==='play'?'Playground: school games for everybody!':'Team up: one team, one goal, nobody loses!'):APP_TAGLINE,cx,y,compact?15:18,'#ddd','center');y+=compact?30:(picOn?32:46);
   if(!j.length){drawPreJoin(cx,y,compact);drawLobbyFooter(cx,j);return;}   // nothing but the join help until a button is pressed

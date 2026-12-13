@@ -1,4 +1,4 @@
-# Robo Jam: art brief v2 (remaining images)
+# Robo Rumble: art brief v2 (remaining images)
 
 **Status: 23 of 43 assets delivered, 3 in progress, 17 still to make.** This brief only contains the **17 remaining prompts**. The first round is finished (its prompts are unchanged in the original brief, `tools/make_art_brief_v1.py.bak`). The game still works without any of these; each file is wired in as it arrives, and anything missing keeps the code-drawn look.
 

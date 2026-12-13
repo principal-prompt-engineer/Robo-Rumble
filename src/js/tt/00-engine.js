@@ -1,6 +1,6 @@
-/* ===== TEAM TIME inside Robo Jam: shared engine (namespace TT). One stick + ONE big button each.
+/* ===== TEAM TIME inside Robo Rumble: shared engine (namespace TT). One stick + ONE big button each.
    Differences from the standalone Team Time: no own canvas / resize / keyboard / gamepad / audio context. The canvas context, the robot sheet, the
-   sound output and the players' inputs all come from Robo Jam through HOST (see tt/_host.js). `ctx` is a let so the bridge can point it at an
+   sound output and the players' inputs all come from Robo Rumble through HOST (see tt/_host.js). `ctx` is a let so the bridge can point it at an
    off-screen canvas (level pictures). ===== */
 const W=1280,H=720;let ctx=HOST.ctx;
 const COLORS=HOST.colors,CNAMES=['Red','Blue','Yellow','Green','Orange','Purple'];   // CNAMES is refilled at every start with the colour names of the players in play
@@ -36,7 +36,7 @@ const burst=(x,y,n,o)=>{for(let i=0;i<n;i++){const a=Math.random()*7,s=rnd(40,(o
 const confetti=(x,y,n)=>{const C=['#ffc93c','#2a9df4','#7ee081','#ff8fab','#b388ff','#fff'];for(let i=0;i<n;i++)fx({k:'conf',x:x+rnd(-80,80),y,vx:rnd(-200,200),vy:rnd(-520,-180),g:380,life:rnd(1.8,3.2),size:rnd(4,8),col:C[i%C.length],rot:rnd(0,6),vr:rnd(-6,6),drag:.6});};
 const popText=(s,x,y,col,size)=>fx({k:'text',text:s,x,y,vy:-46,life:1.1,size:size||26,col:col||'#fff'});
 
-/* ---------- sound: soft synth through Robo Jam's audio context (HOST.ac) and its Sound setting (HOST.muted) ---------- */
+/* ---------- sound: soft synth through Robo Rumble's audio context (HOST.ac) and its Sound setting (HOST.muted) ---------- */
 function tone(f,d,type,v,delay,slide){const AC=HOST.ac();if(!AC)return;const t=AC.currentTime+(delay||0),o=AC.createOscillator(),g=AC.createGain();o.type=type||'sine';o.frequency.setValueAtTime(f,t);if(slide)o.frequency.exponentialRampToValueAtTime(slide,t+d);g.gain.setValueAtTime(0.0001,t);g.gain.exponentialRampToValueAtTime(v||.1,t+.01);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g);g.connect(AC.destination);o.start(t);o.stop(t+d+.05);}
 function noise(d,v,fl){const AC=HOST.ac();if(!AC)return;const n=Math.max(1,Math.floor(AC.sampleRate*d)),b=AC.createBuffer(1,n,AC.sampleRate),a=b.getChannelData(0);for(let i=0;i<n;i++)a[i]=(Math.random()*2-1)*(1-i/n);const s=AC.createBufferSource(),f=AC.createBiquadFilter(),g=AC.createGain();f.type='lowpass';f.frequency.value=fl||1800;g.gain.value=v||.15;s.buffer=b;s.connect(f);f.connect(g);g.connect(AC.destination);s.start();}
 const SFX={pick:()=>{tone(520,.09,'sine',.12);tone(780,.12,'sine',.1,.07);},pass:()=>{tone(660,.09,'triangle',.14);tone(990,.14,'triangle',.12,.08);tone(1320,.14,'triangle',.08,.16);},

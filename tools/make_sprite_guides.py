@@ -167,7 +167,7 @@ def make_spec(path):
      ("Results","Win (1) for 1st place, Cheer (1) for the middle, Sad (2) for last")])
     open(path,'w').write("""---
 name: robot-sprite-sheet-spec
-description: Complete text-only specification of the robot master sprite sheet for the Robo Jam game (every pose: idle, wave, cheer, win, sad, zap, run, bonk, mash, catch, stamp, think, look, nod, shake, dizzy, power) for an image-generation AI, with a labelled blank guide and one self-contained prompt per row. No example image needs to be sent. Use when generating, extending, checking or recolouring the robot sprites.
+description: Complete text-only specification of the robot master sprite sheet for the Robo Rumble game (every pose: idle, wave, cheer, win, sad, zap, run, bonk, mash, catch, stamp, think, look, nod, shake, dizzy, power) for an image-generation AI, with a labelled blank guide and one self-contained prompt per row. No example image needs to be sent. Use when generating, extending, checking or recolouring the robot sprites.
 ---
 
 # Robot master sprite sheet (all sprites, text only)

@@ -66,7 +66,7 @@ for src,name,size in [('07_bg_title.jpg','bg_title',(1280,720)),('08_bg_station.
 ATLAS['tile_floor']=[[0,0,256,256],[256,0,256,256]]; ATLAS['tile_crater']=[[0,0,256,256]]
 # ---- round-1 keyed pictures
 keyed('11_floor_platform.jpg','floor_platform',420)
-keyed('05_logo.jpg','logo',640)
+# keyed('05_logo.jpg','logo',640)   # disabled: art/logo.png is now the hand-drawn ROBO RUMBLE logo; re-enabling this would bring back the old ROBO JAM image
 keyed('16_ui_button.jpg','ui_button',512,2,'y')
 keyed('17_ui_timer.jpg','ui_timer',480)
 keyed('06_prop_gremlins.jpg','prop_gremlins',600,3)

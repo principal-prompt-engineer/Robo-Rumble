@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-/* Builds dist/robo-jam.html from src/ (+ optional art/).
+/* Builds dist/robo-rumble.html from src/ (+ optional art/).
    Usage:  node tools/build.js [--no-art] [--test] [--out <file>] [--stamp "YYYY-MM-DD HH:MM:SS"]
    (--stamp is for builds on a machine whose clock is not the user's local time, e.g. an AI sandbox in UTC)
    - src/index.html     page template with {{STYLE}}, {{ART}}, {{SCRIPT}} placeholders
@@ -14,7 +14,7 @@ const root = path.resolve(__dirname, '..');
 const args = process.argv.slice(2);
 const flag = n => args.includes(n);
 const opt = n => { const i = args.indexOf(n); return i >= 0 ? args[i + 1] : null; };
-const out = path.resolve(root, opt('--out') || 'dist/robo-jam.html');
+const out = path.resolve(root, opt('--out') || 'dist/robo-rumble.html');
 const rd = p => fs.readFileSync(path.join(root, p), 'utf8');
 const die = m => { console.error('\nBUILD FAILED: ' + m); process.exit(1); };
 
@@ -44,6 +44,12 @@ const ART_KEYS = {
   lvl_buzzer: 'lvl_buzzer',
   lvl_catch: 'lvl_catch',
   lvl_ski: 'lvl_ski',
+  lvl_jungle: 'lvl_jungle',
+  lvl_golf: 'lvl_golf',
+  lvl_snake: 'lvl_snake',
+  lvl_frog: 'lvl_frog',
+  lvl_skijump: 'lvl_skijump',
+  lvl_breakout: 'lvl_breakout',
   lvl_copy: 'lvl_copy',
   lvl_crown: 'lvl_crown',
   lvl_dash: 'lvl_dash',
@@ -88,6 +94,40 @@ const ART_KEYS = {
   lvl_tt_playmix: 'lvl_tt_playmix',
   lvl_tt_teamall: 'lvl_tt_teamall',
   lvl_tt_playall: 'lvl_tt_playall',
+  lvl_tt_rainbow: 'lvl_tt_rainbow',
+  lvl_tt_dragon: 'lvl_tt_dragon',
+  lvl_tt_pizza: 'lvl_tt_pizza',
+  lvl_tt_moon: 'lvl_tt_moon',
+  lvl_tt_rocket: 'lvl_tt_rocket',
+  lvl_tt_dig: 'lvl_tt_dig',
+  lvl_tt_whale: 'lvl_tt_whale',
+  lvl_tt_snowman: 'lvl_tt_snowman',
+  lvl_tt_taxi: 'lvl_tt_taxi',
+  lvl_tt_fishing: 'lvl_tt_fishing',
+  lvl_tt_butterfly: 'lvl_tt_butterfly',
+  lvl_tt_climb: 'lvl_tt_climb',
+  lvl_tt_puffling: 'lvl_tt_puffling',
+  lvl_tt_carnival: 'lvl_tt_carnival',
+  lvl_tt_hub: 'lvl_tt_hub',
+  lvl_tt_cops: 'lvl_tt_cops',
+  lvl_tt_ambulance: 'lvl_tt_ambulance',
+  lvl_tt_skydive: 'lvl_tt_skydive',
+  lvl_tt_mission: 'lvl_tt_mission',
+  lvl_tt_jungle: 'lvl_tt_jungle',
+  kit_animals: 'kit_animals',
+  kit_dragon: 'kit_dragon',
+  kit_whale: 'kit_whale',
+  kit_pizza: 'kit_pizza',
+  kit_snowman: 'kit_snowman',
+  kit_moon: 'kit_moon',
+  kit_rocket: 'kit_rocket',
+  kit_taxi: 'kit_taxi',
+  kit_treasure: 'kit_treasure',
+  kit_ambulance: 'kit_ambulance',
+  kit_jungle: 'kit_jungle',
+  kit_carnival: 'kit_carnival',
+  kit_cops: 'kit_cops',
+  kit_mission: 'kit_mission',
   prop_ball: 'prop_ball',
   prop_baton: 'prop_baton',
   prop_battery: 'prop_battery',
@@ -136,15 +176,15 @@ if (!flag('--no-art') && fs.existsSync(path.join(root, 'art'))) {
 const jsDir = path.join(root, 'src', 'js');
 const jsFiles = fs.readdirSync(jsDir).filter(f => f.endsWith('.js') && !f.startsWith('_')).sort();
 if (!jsFiles.length) die('no .js files in src/js');
-// Team Time lives in src/js/tt/ and is wrapped into ONE namespace object (const TT) so none of its helpers (W, H, txt, fx, drawBot ...) can clash with Robo Jam's.
-// Files in tt/ are joined in name order; tt/_host.js is not part of the body but the object literal passed in as HOST (it is evaluated in Robo Jam's scope).
+// Team Time lives in src/js/tt/ and is wrapped into ONE namespace object (const TT) so none of its helpers (W, H, txt, fx, drawBot ...) can clash with Robo Rumble's.
+// Files in tt/ are joined in name order; tt/_host.js is not part of the body but the object literal passed in as HOST (it is evaluated in Robo Rumble's scope).
 // The block is spliced in as if it were the file src/js/29-teamtime.js (after the minigames, before the modes that list the team games).
 function teamTimeBlock() {
   const dir = path.join(jsDir, 'tt');
   if (!fs.existsSync(dir)) return '';
   const files = fs.readdirSync(dir).filter(f => f.endsWith('.js') && !f.startsWith('_')).sort();
   const host = fs.readFileSync(path.join(dir, '_host.js'), 'utf8').trim().replace(/;$/, '');
-  return '/* ===== Team Time (cooperative games), one namespace: TT (null if it fails to load; Robo Jam then simply has no Team up style) ===== */\n' +
+  return '/* ===== Team Time (cooperative games), one namespace: TT (null if it fails to load; Robo Rumble then simply has no Team up style) ===== */\n' +
     'const TT=(()=>{try{return ((HOST)=>{\n\'use strict\';\n' +
     files.map(f => fs.readFileSync(path.join(dir, f), 'utf8')).join('\n') + '\n})(' + host + ');}catch(e){if(typeof console!==\'undefined\')console.error(\'Team Time failed to load:\',e);return null;}})();\n';
 }

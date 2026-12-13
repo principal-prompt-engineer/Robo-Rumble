@@ -34,7 +34,7 @@ function Get-TeamTime {
   $files = Get-ChildItem $dir -Filter *.js | Where-Object { -not $_.Name.StartsWith('_') } | Sort-Object Name
   $host_ = (Read-Text (Join-Path $dir '_host.js')).Trim().TrimEnd(';')
   $body = ($files | ForEach-Object { Read-Text $_.FullName }) -join "`n"
-  return "/* ===== Team Time (cooperative games), one namespace: TT (null if it fails to load; Robo Jam then simply has no Team up style) ===== */`nconst TT=(()=>{try{return ((HOST)=>{`n'use strict';`n" + $body + "`n})(" + $host_ + ");}catch(e){if(typeof console!=='undefined')console.error('Team Time failed to load:',e);return null;}})();`n"
+  return "/* ===== Team Time (cooperative games), one namespace: TT (null if it fails to load; Robo Rumble then simply has no Team up style) ===== */`nconst TT=(()=>{try{return ((HOST)=>{`n'use strict';`n" + $body + "`n})(" + $host_ + ");}catch(e){if(typeof console!=='undefined')console.error('Team Time failed to load:',e);return null;}})();`n"
 }
 $js = ''
 $tt = Get-TeamTime
@@ -58,8 +58,8 @@ $css  = (Read-Text (Join-Path $root 'src\styles.css')).TrimEnd("`n")
 $html = $html.Replace('{{STYLE}}', $css).Replace('{{ART}}', $artJs).Replace('{{SCRIPT}}', $js.TrimEnd("`n"))
 $outDir = Join-Path $root 'dist'
 if (-not (Test-Path $outDir)) { New-Item -ItemType Directory -Path $outDir | Out-Null }
-$out = Join-Path $outDir 'robo-jam.html'
+$out = Join-Path $outDir 'robo-rumble.html'
 [System.IO.File]::WriteAllText($out, $html, $utf8)
-Write-Host ("Built dist\robo-jam.html  (" + [int]((Get-Item $out).Length / 1KB) + " KB)")
+Write-Host ("Built dist\robo-rumble.html  (" + [int]((Get-Item $out).Length / 1KB) + " KB)")
 Write-Host ("  build stamp " + $stamp)
 if ($embedded.Count -gt 0) { Write-Host ("  art embedded: " + ($embedded -join ', ')) } else { Write-Host "  art embedded: none" }

@@ -1,5 +1,5 @@
-/* ===== the robot friends (Robo Jam's sprite sheet, recoloured per player) + simple accessories ===== */
-/* the robot sheet and its recolour are Robo Jam's (HOST.sheet), so the sprite sheet is embedded and recoloured once. Pose names are the shared ones. */
+/* ===== the robot friends (Robo Rumble's sprite sheet, recoloured per player) + simple accessories ===== */
+/* the robot sheet and its recolour are Robo Rumble's (HOST.sheet), so the sprite sheet is embedded and recoloured once. Pose names are the shared ones. */
 const robotSheet=hex=>HOST.sheet(hex);
 /* draw a robot standing with its feet at (x,by); h = standing height in px; face = 1 right / -1 left */
 function drawBot(p,x,by,h,pose,face,o){

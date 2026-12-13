@@ -1,5 +1,5 @@
 /* ---------- game modes: plug-ins (skill 08). The shell never knows the rules, it only calls these hooks ----------
-   Robo Jam has seven modes: BOOT CAMP (a playlist of different minigames, one per round) and one mode per minigame.
+   Robo Rumble has seven modes: BOOT CAMP (a playlist of different minigames, one per round) and one mode per minigame.
    The minigames themselves live in 28-minigames.js; this file only wraps them in the hook contract:
    plan(R)        picks the minigame and builds its seeded schedule (G.game, G.sched)
    fill(R)        nothing to place
@@ -71,9 +71,9 @@ function mkMode(id,name,desc,lens,lenDef,pick,pool){
 const MODES=[
  mkMode('bootcamp','Boot Camp: buzzer + arena mixed','A different challenge every round, buzzer games and shared-screen arena games mixed. Win the most points over the series to become Robot of the Month!',
   [{n:'Short',v:0},{n:'Normal',v:1},{n:'Long',v:2}],1,R=>poolPick('bootcamp',GAMES,R),true),
- mkMode('buzzer','Buzzer Rush: buzzer games','Only the seven buzzer games: everyone has their own stage and a quick trigger finger.',
+ mkMode('buzzer','Buzzer Rush: buzzer games','Only the eight buzzer games: everyone has their own stage and a quick trigger finger.',
   [{n:'Short',v:0},{n:'Normal',v:1},{n:'Long',v:2}],1,R=>poolPick('buzzer',BUZZER_GAMES,R),true),
- mkMode('arena','Arena Bash: shared screen','Only the eleven arena games: everybody on one screen, bumping, painting, racing and grabbing.',
+ mkMode('arena','Arena Bash: shared screen','Only the sixteen arena games: everybody on one screen, bumping, painting, racing and grabbing.',
   [{n:'Short',v:0},{n:'Normal',v:1},{n:'Long',v:2}],1,R=>poolPick('arena',ARENA_GAMES,R),true)
 ].concat(GAMES.map(g=>mkMode(g.id,g.name,g.blurb,g.lens,g.lenDef,()=>g)));
 CFG.mode=clamp(CFG.mode|0,0,MODES.length-1);
@@ -85,7 +85,7 @@ CFG.mode=clamp(CFG.mode|0,0,MODES.length-1);
 function teamInput(c){const r=getInput(c.dev);return {mx:r.mx,my:r.my,pressed:r.ok>0,act:!!r.act||r.ok>0};}   // human -> Team Time: stick, a fresh press (edge count) and the held button
 function mkTeamMode(g,gi){
   const id='tt_'+g.id;
-  return {id,name:g.name,kind:'team',desc:g.blurb+' Team games have no scores and nothing can be lost: everybody wins together. Empty seats are filled by helper robots so that four robots always play.',
+  return {id,name:g.name,kind:'team',desc:g.blurb+' Team games have no scores and nothing can be lost: everybody wins together. Everybody plays together; add computer players in the settings if you want more robots (at least three robots always play).',
   lens:[{n:'Team game',v:0}],lenDef:0,gi,
   plan(R){},fill(R){},spawn(k,n){return {x:0,y:0};},
   start(){
@@ -107,7 +107,7 @@ function mkPlaylist(src,id,name,desc){
   m.draw=function(x,y,w,h){TT.draw(x,y,w,h);rrect(x+w-190,y+10,176,34,17,'rgba(14,22,48,.8)','rgba(255,255,255,.3)',2);txt('Game '+(m.pos+1)+' of '+src.length+': '+m.cur.name.split(' ')[0],x+w-102,y+28,14,'#fff','center');};
   return m;}
 const TT_LIST=(typeof TT==='object'&&TT&&Array.isArray(TT.GAMES))?TT.GAMES.map((g,i)=>({g,i})):[];
-const TEAM_MODES=TT_LIST.filter(o=>o.g.group==='team').map(o=>mkTeamMode(o.g,o.i));   // empty if Team Time is missing: the lobby then has no Play style row and Robo Jam works as before
+const TEAM_MODES=TT_LIST.filter(o=>o.g.group==='team').map(o=>mkTeamMode(o.g,o.i));   // empty if Team Time is missing: the lobby then has no Play style row and Robo Rumble works as before
 const PLAY_MODES=TT_LIST.filter(o=>o.g.group==='play').map(o=>mkTeamMode(o.g,o.i));   // the school games
 if(TEAM_MODES.length>1){TEAM_MODES.unshift(mkPlaylist(TEAM_MODES.slice(),'tt_teamall','All team games','Every team game one after the other, with new jobs each time. Win a game and the next one starts.'));}
 if(PLAY_MODES.length){   // 'Surprise me!': a random school game every time (not the same one twice in a row)

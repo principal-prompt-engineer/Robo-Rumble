@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-/* Makes the ten lobby pictures of the team games: art/lvl_tt_<id>.jpg (480 x 270), taken from the real, built game (dist/robo-jam.html).
+/* Makes the ten lobby pictures of the team games: art/lvl_tt_<id>.jpg (480 x 270), taken from the real, built game (dist/robo-rumble.html).
    Default: each Team Time game's own menu picture (its thumb(x,y,w,h,t) drawn at 480 x 270): clean and readable at the small size the lobby shows it.
    --play: instead a real gameplay frame (three helper robots in the first three player colours play for a while), busier but shows the robots.
    Usage: node tools/make_team_images.js [--play] [id ...]
@@ -7,9 +7,9 @@
 const {chromium}=require('playwright'),path=require('path'),fs=require('fs');
 const args=process.argv.slice(2),useThumb=!args.includes('--play'),want=args.filter(a=>!a.startsWith('--'));
 const out=path.resolve(__dirname,'../art');fs.mkdirSync(out,{recursive:true});
-const SECS={fire:14,tower:16,garden:16,cats:16,bakery:22,ducks:14,bridge:30,space:12,treasure:10,boat:14,shape:20,sheep:14,crew:14};   // how long the helper robots play before the frame is taken (something should be happening)
+const SECS={fire:14,tower:16,garden:16,cats:16,bakery:22,ducks:14,bridge:30,space:12,treasure:10,boat:14,shape:20,sheep:14,crew:14,rainbow:20,dragon:12,pizza:22,moon:12,rocket:16,dig:10,whale:9,snowman:30,taxi:14,fishing:18,butterfly:10,climb:12,puffling:14,carnival:12,hub:20,cops:10,ambulance:14,skydive:12,mission:30,jungle:6};   // how long the helper robots play before the frame is taken (something should be happening)
 (async()=>{const b=await chromium.launch();const p=await b.newPage({viewport:{width:1280,height:720}});const errs=[];p.on('pageerror',e=>errs.push(e.message));p.on('console',m=>{if(m.type()==='error')errs.push(m.text());});
-  await p.goto('file://'+path.resolve(__dirname,'../dist/robo-jam.html'));await p.waitForTimeout(1500);   // the robot sheet needs a moment
+  await p.goto('file://'+path.resolve(__dirname,'../dist/robo-rumble.html'));await p.waitForTimeout(1500);   // the robot sheet needs a moment
   const ids=await p.evaluate(()=>TT.GAMES.map(g=>g.id));let n=0;
   for(let i=0;i<ids.length;i++){const id=ids[i];if(want.length&&!want.includes(id))continue;
     const url=await p.evaluate(([i,secs,useThumb])=>{

@@ -1,10 +1,10 @@
-// Game rules of Robo Jam: the six minigames, Boot Camp playlist, buzzer input, series points.
+// Game rules of Robo Rumble: the six minigames, Boot Camp playlist, buzzer input, series points.
 const h=require('./_harness')(process.argv[2]);const {ev,step,tap,key,assert,sim,startPlay}=h;
 step(5);tap('Enter');
 const setup=(mode,extra)=>{ev('toLobby()');step(3);ev('CFG.mode='+mode+';CFG.series=1;CFG.ai=1;slots[1]=null;slots[2]=null;'+(extra||'')+';buildWorld(true)');startPlay();};
 const me='players.find(c=>c.human)';
 const idx=id=>ev('MODES.findIndex(m=>m.id==="'+id+'")');
-assert(ev('GAMES.length')===18&&ev('MODES.length')===21,'eighteen minigames (7 buzzer + 11 arena) plus Boot Camp, Buzzer Rush and Arena Bash');
+assert(ev('GAMES.length')===24&&ev('MODES.length')===27,'twenty-four minigames (8 buzzer + 16 arena) plus Boot Camp, Buzzer Rush and Arena Bash');
 
 // ---- buzzer input: fresh presses are counted once
 ev('toLobby()');step(3);
@@ -110,7 +110,7 @@ assert(ev('players[1].g.carry.length')===0&&ev('G.batts.length+players.reduce((n
 ev('G.batts=[];players[0].g.carry=[1,1,1];');setPos(0,400,300);ev('G.batts=[{x:400,y:300,v:1,ign:null,ignT:0}]');sim(.1);
 assert(ev('players[0].g.carry.length')===3,'carry limit is 3');
 // ---- AI robots play every arena game without freezing
-for(const id of ev('GAMES.filter(g=>g.shared).map(g=>g.id)')){setup(idx(id),'CFG.ai=3');startPlay();sim(20);assert(ev('players.filter(c=>!c.human).every(c=>isFinite(c.g.x)&&isFinite(c.g.y))')&&ev('players.some(c=>c.score>0)'),id+': CPU robots move and score on their own');}
+for(const id of ev('GAMES.filter(g=>g.shared).map(g=>g.id)')){setup(idx(id),'CFG.ai=3');startPlay();sim(id==='golf'||id==='skijump'||id==='frog'?70:20);assert(ev('players.filter(c=>!c.human).every(c=>c.g.x===undefined||(isFinite(c.g.x)&&isFinite(c.g.y)))')&&ev('players.some(c=>c.score>0)'),id+': CPU robots move and score on their own');}
 // ---- pools
 setup(idx('arena'),'CFG.series=3;CFG.ai=1');startPlay();
 {const ids=[ev('G.game.id')];for(let r=2;r<=3;r++){ev("state='done';finishRound();resAge=9;");tap('Enter');ids.push(ev('G.game.id'));}
@@ -139,6 +139,18 @@ ev('players.forEach(c=>{c.g.inv=0;c.g.down=0})');setPos(0,800+200,450);setPos(1,
 const a0=ev('LASER.beams(G.t)[0]');ev('G.t=0');ev('players[0].g.inv=0');ev('(()=>{const a=LASER.beams(G.t)[0];const g=players[0].g;g.x=800+Math.cos(a)*250;g.y=450+Math.sin(a)*250;})()');sim(.02);
 assert(ev('players[0].g.down')>0,'laser: standing in a beam zaps you');
 ev('players[0].g.down=0;players[0].g.alive=3');sim(1);assert(ev('players[0].g.alive')>=3&&ev('players[0].score')>=3,'laser: score is seconds alive');
+// laser jump: the button hops you over a beam (about 0.7 s in the air), then you wait before the next hop
+ev('players.forEach(c=>{c.g.inv=0;c.g.down=0;c.g.cd=0;c.g.jmp=0})');ev('G.t=0');
+ev('(()=>{const a=LASER.beams(G.t)[0];const g=players[0].g;g.x=800+Math.cos(a)*250;g.y=450+Math.sin(a)*250;g.in={mx:0,my:0,ok:1};})()');sim(.02);
+assert(ev('players[0].g.jmp')>0&&ev('players[0].g.down')===0,'laser: the button makes a jump and a robot in the air is not zapped by the beam');
+sim(.4);assert(ev('players[0].g.down')===0,'laser: still safe half way through the jump');
+ev('players[0].g.in={mx:0,my:0,ok:1}');sim(.02);assert(ev('players[0].g.cd')>0.3,'laser: the jump has a rest time (no hopping forever)');
+stand('breakout');
+ev("(()=>{const L=n=>LEVELS.findIndex(l=>l.name===n);players[0].lv=L('Tiny');players[1].lv=L('Normal');players[2].lv=L('Pro');})()");
+const hw=ev('players.slice(0,3).map(c=>brHalf(c,TAU/players.length))');
+assert(hw[0]>hw[1]&&hw[1]>hw[2]&&Math.abs(hw[1]-ev('TAU/players.length')*.32)<1e-9,'breakout: paddle is widest on Tiny, standard on Normal and narrowest on Pro '+hw.map(x=>x.toFixed(2)));
+ev('players[0].lv=LV_ADAPTIVE;players[0].assist=0');const a0b=ev('brHalf(players[0],TAU/players.length)');ev('players[0].assist=1');const a1b=ev('brHalf(players[0],TAU/players.length)');
+assert(Math.abs(a0b-hw[1])<1e-9&&a1b>a0b,'breakout: Adaptive paddle grows with the help it gets');
 stand('tug');
 assert(ev('players[0].team')===0&&ev('players[1].team')===1,'tug: teams alternate');
 ev('G.crate.x=1325;G.crate.v=300;G.crate.freeze=0');sim(.1);
@@ -166,7 +178,7 @@ ev('G.mines.fill(0);G.mines[5]=1;G.mst.fill(0);players[0].score=0;players[0].g.s
 assert(ev('G.mst.filter(s=>s===1).length')>=1&&ev('players[0].score')>=1,'mines: safe tiles score');
 assert(ev('MINES.adj(Math.floor(Math.random()*0)+5+16)')>=1,'mines: tiles next to a mine show a number');
 // ---- all arena games run with 4 players too (3 CPUs)
-for(const id of ev('GAMES.filter(g=>g.shared).map(g=>g.id)')){setup(idx(id),'CFG.ai=3');startPlay();sim(12);assert(ev('players.length')===4&&ev('players.every(c=>isFinite(c.g.x))'),id+': 4 robots on one screen');}
+for(const id of ev('GAMES.filter(g=>g.shared).map(g=>g.id)')){setup(idx(id),'CFG.ai=3');startPlay();sim(12);assert(ev('players.length')===4&&ev('players.every(c=>c.g.x===undefined||isFinite(c.g.x))'),id+': 4 robots on one screen');}
 // ---- Boot Camp playlist: every game once per series, then repeat
 ev('toLobby()');step(3);ev('CFG.mode=0;CFG.series=5;CFG.ai=1;slots[1]=null;slots[2]=null;');
 startPlay();const seen=[ev('G.game.id')];
@@ -188,11 +200,11 @@ ev("for(const k of Object.keys(ART_ATLAS)){ART.img[k]=ART.img[k]||{};ART.img[k].
 for(const id of ['bolt','surge','dash','stamp','copy','catch','bump','paint','rush','goal','hot','laser','tug','crown','ice','relay','mines']){
   ev("toLobby()");step(3);ev("CFG.mode=MODES.findIndex(m=>m.id==='"+id+"');CFG.series=1;CFG.ai=3;");startPlay();step(300);
 }
-assert(true,'all 18 games draw with art present');
+assert(true,'all 24 games draw with art present');
 ev("toLobby()");step(5);ev("CFG.mode=0;CFG.series=2;CFG.ai=3;");startPlay();ev("G.t=G.len-.1");step(300);
 assert(true,'lobby, chips, timer plate and results screens draw with art present');
 // ---- level pictures: every mode has one, and the lobby draws them above the game selector
-assert(ev("typeof EMBEDDED_ART==='undefined'")||ev("MODES.every(m=>EMBEDDED_ART['lvl_'+m.id]!==undefined)"),'every mode (20) has a level picture');
+assert(ev("typeof EMBEDDED_ART==='undefined'")||ev("MODES.every(m=>EMBEDDED_ART['lvl_'+m.id]!==undefined)"),'every mode has a level picture');
 ev("Object.keys(EMBEDDED_ART||{}).filter(k=>k.indexOf('lvl_')===0).forEach(k=>{ART.img[k]=ART.img[k]||{};ART.img[k].width=480;ART.img[k].height=270;ART.ok[k]=true;})");
 ev("toLobby()");step(3);ev("CFG.mode=1;CFG.series=1;CFG.ai=3;");startPlay();ev("toLobby()");step(3);
 assert(ev("slots.filter(Boolean).length")>0,'players stay joined in the lobby');

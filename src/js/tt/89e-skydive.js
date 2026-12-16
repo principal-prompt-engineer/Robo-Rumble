@@ -35,16 +35,25 @@ const SkydiveGame={id:'skydive',name:'Skydive Formations',color:'#38bdf8',
     if(this.ph==='chute'){p.pc=(p.pc||0)-dt;if(p.pc<=0&&(this.t-this.press[i]>1.0)){p.pc=.9;K.press(.2);}}
     return I;},
   draw(){const t=animClock;ctx.save();kdSky(0,0,W,H,'#4aa8ff','#bfe6ff');
-    // the ground far below: a patchwork of fields that gets closer after the formations
-    const z=this.ph==='land'?1+this.chute*.8:1;ctx.save();ctx.globalAlpha=.35;for(let i=0;i<6;i++)for(let j=0;j<4;j++){ctx.fillStyle=((i+j)%2)?'#7ec96b':'#b4dd7a';ctx.fillRect(i*220-20,j*190+((t*40)%190)-190,210,180);}ctx.restore();
+    // looking straight down: fields, a river and a road, slowly getting closer
+    const z=1+Math.min(.5,this.f*.07)+(this.ph==='land'?this.chute*.7:0);ctx.save();ctx.translate(640,360);ctx.scale(z,z);ctx.translate(-640,-360);
+    for(let i=0;i<8;i++)for(let j=0;j<5;j++){ctx.fillStyle=['#6fae4f','#8cc45c','#c9c46a','#5f9a48','#b59a5c'][(i*3+j*7)%5];ctx.fillRect(i*170-30,j*160-30,164,154);}
+    const line=(c,w,y,a)=>{ctx.strokeStyle=c;ctx.lineWidth=w;ctx.beginPath();ctx.moveTo(-40,y);ctx.bezierCurveTo(350,y-a,850,y+a,1320,y-40);ctx.stroke();};line('#4a9fd8',38,520,190);line('#d8d2c4',14,210,-120);
+    for(let i=0;i<14;i++){const x=(i*397)%1240+20,y=(i*241)%660+30;ctx.fillStyle='#2f6b35';ctx.beginPath();ctx.arc(x,y,11,0,7);ctx.arc(x+15,y+7,9,0,7);ctx.fill();if(i%3===0){ctx.fillStyle='#d9534f';ctx.fillRect(x+40,y,20,16);}}ctx.restore();
     for(const c of this.cl){ctx.fillStyle='rgba(255,255,255,.8)';for(const [dx,dy,r] of [[0,0,34],[38,-8,42],[80,0,32]]){ctx.beginPath();ctx.arc(c.x+dx*c.s,c.y+dy*c.s,r*c.s,0,7);ctx.fill();}}
     if(this.ph==='fall'){const k=this.pt/2.2;ctx.save();ctx.translate(640+(k)*-700,110-k*40);ctx.fillStyle='#e8eef7';ctx.strokeStyle='#243050';ctx.lineWidth=4;ctx.beginPath();ctx.ellipse(0,0,130,30,0,0,7);ctx.fill();ctx.stroke();ctx.fillStyle='#4dabf7';ctx.beginPath();ctx.moveTo(-40,-4);ctx.lineTo(-10,-70);ctx.lineTo(40,-4);ctx.fill();ctx.stroke();ctx.restore();txt('JUMP!',W/2,300,70,'#fff','center');}
     if(this.ph==='form'||this.ph==='next'){const S=this.slots();players.forEach((p,i)=>{const q=S[i],ok=dist(p.x,p.y,q.x,q.y)<48;ctx.save();ctx.globalAlpha=this.ph==='next'?.3:1;ctx.strokeStyle=p.color;ctx.lineWidth=ok?10:7;ctx.setLineDash(ok?[]:[12,9]);ctx.beginPath();ctx.arc(q.x,q.y,48,0,7);ctx.stroke();ctx.setLineDash([]);ctx.globalAlpha=(ok?.35:.12);ctx.fillStyle=p.color;ctx.fill();ctx.restore();
         if(!ok&&this.ph==='form'){ctx.save();ctx.strokeStyle=p.color;ctx.globalAlpha=.5;ctx.lineWidth=3;ctx.setLineDash([4,8]);ctx.beginPath();ctx.moveTo(p.x,p.y);ctx.lineTo(q.x,q.y);ctx.stroke();ctx.restore();}});
       if(this.ph==='form'){ctx.strokeStyle='rgba(255,255,255,.8)';ctx.lineWidth=5;ctx.beginPath();S.forEach((q,i)=>{const a=S[(i+1)%S.length];if(S.length>1&&(this.f!==0||i<S.length-1)){ctx.moveTo(q.x,q.y);ctx.lineTo(a.x,a.y);}});ctx.stroke();
         if(this.hold>0)kdBar(W/2-130,150,260,20,this.hold,'#7ee081');}}
-    pgPlayers(this,p=>this.ph==='land'||this.ph==='chute'?'cheer':'catch',p=>'',72);
-    if(this.ph==='land'||this.ph==='chute'){players.forEach(p=>{const s=this.ph==='land'?this.chute:0;ctx.save();ctx.translate(p.x,p.y-100);ctx.scale(s||.01,s||.01);ctx.fillStyle=p.color;ctx.strokeStyle='#243050';ctx.lineWidth=3;ctx.beginPath();ctx.arc(0,0,50,Math.PI,0);ctx.fill();ctx.stroke();ctx.beginPath();ctx.moveTo(-50,0);ctx.lineTo(0,100);ctx.moveTo(50,0);ctx.lineTo(0,100);ctx.stroke();ctx.restore();});}
+    players.forEach((p,k)=>{const open_=this.ph==='land'||this.ph==='chute',a=Math.hypot(SD_C[0]-p.x,SD_C[1]-p.y)>20?Math.atan2(SD_C[1]-p.y,SD_C[0]-p.x)+Math.PI/2:0,w=Math.sin(this.t*9+k)*3;
+      ctx.save();ctx.translate(p.x,p.y);ctx.rotate(a);ctx.lineCap='round';
+      const limb=(x1,y1,x2,y2,x3,y3)=>{for(const [c,lw] of [['#243050',15],[p.color,10]]){ctx.strokeStyle=c;ctx.lineWidth=lw;ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);ctx.lineTo(x3,y3);ctx.stroke();}};
+      for(const d of [-1,1]){limb(d*10,-10,d*32,-8+w,d*31,-32+w);limb(d*7,14,d*21,30,d*27,46-w);}
+      ctx.fillStyle=p.color;ctx.strokeStyle='#243050';ctx.lineWidth=3;rr(-14,-18,28,36,11);ctx.fill();ctx.stroke();ctx.fillStyle='#46506e';rr(-9,-7,18,21,6);ctx.fill();
+      ctx.fillStyle='#dfe6f2';ctx.beginPath();ctx.arc(0,-28,12,0,7);ctx.fill();ctx.stroke();ctx.fillStyle=p.color;ctx.fillRect(-3,-39,6,20);
+      if(open_){const c=this.ph==='land'?this.chute:0;if(c>0){ctx.scale(c,c);ctx.fillStyle=p.color;rr(-62,-30,124,52,24);ctx.fill();ctx.stroke();ctx.strokeStyle='#fff';ctx.beginPath();for(let x=-36;x<=36;x+=24){ctx.moveTo(x,-28);ctx.lineTo(x,20);}ctx.stroke();}}
+      ctx.restore();drawTag(p,p.x,p.y-62,p.bot?CNAMES[p.i]+' bot':CNAMES[p.i],'');});
     fxDraw();ctx.restore();
     if(this.ph==='form'||this.ph==='next')kdBanner(this.ph==='next'?'Next: '+SD_NAMES[this.f]:SD_NAMES[this.f]+(this.ready?' - HOLD THE BUTTON!':' - fly to your colour ring'),'#38bdf8',560,W/2,84);
     if(this.ph==='chute')kdBanner('PARACHUTES! Everybody PRESS the button together','#ffb347',640,W/2,84);

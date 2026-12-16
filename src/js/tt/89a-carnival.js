@@ -29,11 +29,11 @@ const CarnivalGame={id:'carnival',name:'Carnival Day',color:'#ff6fb5',
   seat(R,k,n,t){const a=k*Math.PI*2/n,cx=R.x,cy=R.y;switch(R.k){
     case 'carousel':return {x:cx+Math.cos(t*1.3+a)*82,y:cy+30+Math.sin(t*1.3+a)*30,z:Math.sin(t*1.3+a)};
     case 'ferris':return {x:cx+Math.cos(t*.7+a)*92,y:cy-30+Math.sin(t*.7+a)*92,z:0};
-    case 'coaster':{const u=(t*.2)%1;return {x:cx-140+u*280-k*26,y:cy+20-Math.sin(u*Math.PI*2+ -k*.1)*60,z:0};}
+    case 'coaster':{const u=(((t*.2-k*.09)%1)+1)%1;return {x:cx-140+u*280,y:cy+20-Math.sin(u*Math.PI*2)*60,z:0};}
     case 'bumper':return {x:cx+Math.cos(t*1.1+a*1.7)*100,y:cy+36+Math.sin(t*1.7+a*2.3)*30,z:0};
     case 'drop':{const ph=(t%4.2),h=ph<2.2?ph/2.2*130:Math.max(0,130-(ph-2.2)*130/.5);return {x:cx+(k-(n-1)/2)*34,y:cy+50-h,z:0};}
     default:return {x:cx+Math.cos(t*1.6+a)*(70+26*Math.sin(t)),y:cy-10+Math.sin(t*1.6+a)*20+Math.sin(t*2)*10,z:0};}},
-  scenery(R,i,t,going){if(ks('kit_carnival',i,R.x,R.y+88,R.y<400?250:225))return;const r=this.ride[i],tt=going?r.t:t*.3;ctx.save();ctx.strokeStyle='#243050';ctx.lineWidth=3.5;const cx=R.x,cy=R.y;
+  scenery(R,i,t,going){const r=this.ride[i],tt=going?r.t:t*.3;ctx.save();ctx.strokeStyle='#243050';ctx.lineWidth=3.5;const cx=R.x,cy=R.y;
     if(R.k==='carousel'){ctx.fillStyle='#e8d6a8';ctx.beginPath();ctx.ellipse(cx,cy+54,100,32,0,0,7);ctx.fill();ctx.stroke();ctx.fillStyle=R.c;ctx.beginPath();ctx.moveTo(cx-110,cy-50);ctx.lineTo(cx,cy-120);ctx.lineTo(cx+110,cy-50);ctx.closePath();ctx.fill();ctx.stroke();ctx.fillStyle='#fff';ctx.fillRect(cx-4,cy-50,8,100);}
     else if(R.k==='ferris'){ctx.fillStyle='#8a94a8';ctx.beginPath();ctx.moveTo(cx-60,cy+80);ctx.lineTo(cx,cy-30);ctx.lineTo(cx+60,cy+80);ctx.stroke();ctx.strokeStyle=R.c;ctx.lineWidth=7;ctx.beginPath();ctx.arc(cx,cy-30,92,0,7);ctx.stroke();ctx.lineWidth=3;for(let a=0;a<8;a++){ctx.beginPath();ctx.moveTo(cx,cy-30);ctx.lineTo(cx+Math.cos(a*Math.PI/4+tt*.7)*92,cy-30+Math.sin(a*Math.PI/4+tt*.7)*92);ctx.stroke();}}
     else if(R.k==='coaster'){ctx.strokeStyle='#8a94a8';ctx.lineWidth=5;ctx.beginPath();for(let u=0;u<=1.001;u+=.02){const x=cx-140+u*280,y=cy+20-Math.sin(u*Math.PI*2)*60;if(u===0)ctx.moveTo(x,y);else ctx.lineTo(x,y);}ctx.stroke();ctx.strokeStyle=R.c;ctx.lineWidth=3;ctx.stroke();ctx.strokeStyle='#8a94a8';ctx.lineWidth=3;for(let u=0;u<=1.001;u+=.1){const x=cx-140+u*280,y=cy+20-Math.sin(u*Math.PI*2)*60;ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x,cy+70);ctx.stroke();}}
@@ -49,7 +49,7 @@ const CarnivalGame={id:'carnival',name:'Carnival Day',color:'#ff6fb5',
       if(r.s==='going')players.forEach((p,k)=>{const q=this.seat(R,k,players.length,r.t);p.x=q.x;p.y=q.y;});});
     // robots: those on a ride are drawn on it (small), the others walk around
     const riding=this.ride.findIndex(r=>r.s==='going');
-    if(riding<0)pgPlayers(this,p=>p.moving?'run':'idle',p=>'',70);else{players.forEach((p,k)=>{drawBot(p,p.x,p.y,56,'cheer',1,{bob:Math.sin(t*10+k)*2});});}
+    if(riding<0)pgPlayers(this,p=>p.moving?'run':'idle',p=>'',70);else{players.forEach((p,k)=>{drawBot(p,p.x,p.y,56,'cheer',1,{bob:Math.sin(t*10+k)*2});const C=CV_R[riding];ctx.fillStyle=C.c;ctx.strokeStyle='#243050';ctx.lineWidth=3;rr(p.x-23,p.y-21,46,27,10);ctx.fill();ctx.stroke();ctx.fillStyle='#fff';ctx.fillRect(p.x-20,p.y-15,40,4);});}
     fxDraw();
     pgHud('RIDES',6,this.ride.filter(r=>r.s==='done').length,i=>CV_R[i].c);tipBar(this,'Walk ALL the robots onto the glowing pad of a ride, then cheer (press) while it goes round. Ride all six!',24);
     if(this.won)winOverlay(this,'WHAT A DAY!','You rode every ride together!',230);},

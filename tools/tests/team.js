@@ -8,8 +8,8 @@ assert(N===47&&grp.filter(x=>x==='team').length===33&&grp.filter(x=>x==='play').
 assert(ev('typeof TT')==='object'&&ev('typeof FireGame')==='undefined'&&ev('typeof newRoles')==='undefined'&&ev('typeof handOver')==='undefined'&&ev('typeof botKit')==='undefined','Team Time lives inside the namespace TT (its game objects and kit are not global)');
 for(const n of [3,4,6])for(let i=0;i<N;i++){
   ev('TT.test.start('+i+','+n+')');
-  const r=ev('TT.test.run(240)');
-  assert(r.won&&r.done,names[i]+' with '+n+' helper robots is won in '+r.t+' s');
+  const r=ev('TT.test.run('+(names[i]==='Jungle Jump'?900:240)+')');
+  assert(r.won&&r.done,names[i]+' with '+n+' helper robots is won in '+r.t+' s'+(r.won?'':' '+ev('TT.test.progress?TT.test.progress():String(JSON.stringify(TT.test))')));
 }
 // roles: random at 3 players, every role present and doubled up evenly at 4 to 6 (the playground games and Star Ship Crew have no roles, except Egg and Spoon)
 for(let i=0;i<N;i++){

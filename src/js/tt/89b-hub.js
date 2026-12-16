@@ -6,7 +6,7 @@ const HubGame={id:'hub',name:'Travel Hub',color:'#22d3ee',
   role(p){return this.roles[p.i];},
   init(){this.roles=newRoles();this.t=0;this.won=false;this.winT=0;this.layer=layerOf((g,rng)=>{kdSky(0,0,W,H,'#bfe9ff','#e8f7ff');g.fillStyle='#8fd878';g.fillRect(0,330,W,150);g.fillStyle='#4fb8e8';g.fillRect(780,480,W-780,150);g.fillStyle='#8a94a8';g.fillRect(HB_X[1],372,HB_X[2]-HB_X[1],36);g.fillStyle='rgba(255,255,255,.8)';for(let x=HB_X[1]+10;x<HB_X[2];x+=44)g.fillRect(x,388,22,5);
       g.fillStyle='#2b3350';g.fillRect(0,590,W,130);g.fillStyle='#bfe9ff';for(let x=HB_X[2]+20;x<W-60;x+=60){g.strokeStyle='rgba(255,255,255,.7)';g.lineWidth=3;g.beginPath();g.moveTo(x,540);g.quadraticCurveTo(x+15,530,x+30,540);g.stroke();}});
-    this.v=[0,1,2].map(i=>({u:0,dir:1,load:[],stop:0}));this.wait=[[],[],[],[]];this.spawned=0;this.sp=1;this.deliv=0;this.pid=0;
+    this.v=[0,1,2].map(i=>({u:0,dir:1,load:[],stop:0}));this.wait=[[],[],[],[]];this.spawned=0;this.sp=1;this.deliv=0;this.pid=0;this.home=[0,0,0,0];
     players.forEach((p,k)=>{const r=this.role(p);p.item=null;p.face=1;p.say=null;p.vx=p.vy=0;p.stun=0;p.x=HB_PANEL[r].x+(k%2?30:-30);p.y=HB_PANEL[r].y-10;});},
   progress(){return this.deliv+'/'+HB_GOAL+' delivered'+(this.won?' WON':'');},
   pos(i,u){const x=HB_X[i]+(HB_X[i+1]-HB_X[i])*u;return {x,y:HB_Y[i]+(i===0?-Math.sin(u*Math.PI)*60:0)};},
@@ -23,7 +23,7 @@ const HubGame={id:'hub',name:'Travel Hub',color:'#22d3ee',
     }
     for(const p of players){if(this.won)pgQuiet(p);pgMove(p,dt,235);}
     winTick(this,dt);},
-  alight(i,h){const V=this.v[i];let n=0;for(const q of V.load.splice(0)){if(q.d===h){this.deliv++;n++;burst(HB_X[h],360,12,{col:HB_C[h],speed:130,add:true});popText('delivered!',HB_X[h],300,'#fff',22);}else this.wait[h].push(q);}   // everybody gets off; those who are home are delivered, the others wait here for their next vehicle
+  alight(i,h){const V=this.v[i];let n=0;for(const q of V.load.splice(0)){if(q.d===h){this.home[h]++;this.deliv++;n++;burst(HB_X[h],360,12,{col:HB_C[h],speed:130,add:true});popText('delivered!',HB_X[h],300,'#fff',22);}else this.wait[h].push(q);}   // everybody gets off; those who are home are delivered, the others wait here for their next vehicle
     if(n){sfx('good');}if(this.deliv>=HB_GOAL&&!this.won){confetti(640,300,40);winNow(this);}},
   waitingFor(i,h){return this.wait[h].filter(q=>(q.d>h?h:h-1)===i).length;},
   bot(p,dt){const K=botKit(p,dt),I=K.I,r=this.role(p);if(this.won)return I;const V=this.v[r];K.goto(HB_PANEL[r].x+(p.i%2?30:-30),HB_PANEL[r].y-10,10);if(!kdOn(p,HB_PANEL[r],100))return I;
@@ -35,6 +35,7 @@ const HubGame={id:'hub',name:'Travel Hub',color:'#22d3ee',
   draw(){const t=animClock;ctx.drawImage(this.layer,0,0);
     for(let i=0;i<3;i++){ctx.strokeStyle=HB_VC[i];ctx.lineWidth=5;ctx.setLineDash([12,10]);ctx.beginPath();for(let u=0;u<=1.001;u+=.04){const q=this.pos(i,u);if(u===0)ctx.moveTo(q.x,q.y);else ctx.lineTo(q.x,q.y);}ctx.stroke();ctx.setLineDash([]);}
     HB_X.forEach((x,h)=>{shadowEll(x,430,52,12,.25);rrect(x-48,372,96,52,12,HB_C[h],'#243050',3.5);txt(HB_N[h],x,404,15,'#fff');
+      for(let k=0;k<Math.min(8,this.home[h]);k++){const px=x-42+k*12,py=452+(k%2)*9-Math.abs(Math.sin(t*5+k))*4;ctx.fillStyle=HB_C[h];ctx.strokeStyle='#243050';ctx.lineWidth=2;rr(px-5,py,10,15,4);ctx.fill();ctx.stroke();ctx.fillStyle='#ffe0b8';ctx.beginPath();ctx.arc(px,py-5,7,0,7);ctx.fill();ctx.stroke();}
       this.wait[h].forEach((q,k)=>{const px=x-40+(k%4)*27,py=346-Math.floor(k/4)*34;ctx.fillStyle='#ffe0b8';ctx.strokeStyle='#243050';ctx.lineWidth=2.4;ctx.beginPath();ctx.arc(px,py,10,0,7);ctx.fill();ctx.stroke();ctx.fillStyle=HB_C[q.d];ctx.beginPath();ctx.moveTo(px,py-12);ctx.lineTo(px+16,py-18);ctx.lineTo(px,py-24);ctx.fill();ctx.stroke();});});
     for(let i=0;i<3;i++){const V=this.v[i],q=this.pos(i,V.u),vc=HB_VC[i];ctx.save();ctx.translate(q.x,q.y);const flip=V.dir<0?-1:1;ctx.scale(flip,1);ctx.strokeStyle='#243050';ctx.lineWidth=3.5;ctx.fillStyle=vc;
       if(i===0){ctx.beginPath();ctx.ellipse(0,0,50,16,0,0,7);ctx.fill();ctx.stroke();ctx.beginPath();ctx.moveTo(-12,0);ctx.lineTo(-30,-34);ctx.lineTo(8,-4);ctx.fill();ctx.stroke();ctx.beginPath();ctx.moveTo(-40,-4);ctx.lineTo(-52,-24);ctx.lineTo(-26,-4);ctx.fill();ctx.stroke();}

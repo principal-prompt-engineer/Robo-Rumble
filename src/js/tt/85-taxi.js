@@ -9,8 +9,13 @@ const TaxiGame={id:'taxi',name:'Animal Taxi',color:'#ffd43b',
   spot(avoid){let q,n=0;do{q={x:rnd(TX_MAP[0]+90,TX_MAP[2]-90),y:rnd(TX_MAP[1]+80,TX_MAP[3]-70)};n++;}while(avoid&&n<40&&dist(q.x,q.y,avoid.x,avoid.y)<380);return q;},
   newLeg(){this.pick=this.spot(this.bus);this.home=this.spot(this.pick);this.ride=false;},
   target(){return this.ride?this.home:this.pick;},
-  makeLayer(){return layerOf((g,rng)=>{grassLayer(g,rng,'#a8e08a','#8fd078');g.fillStyle='#8a94a8';for(const y of [200,420])g.fillRect(0,y-24,W,48);for(const x of [260,640,1020])g.fillRect(x-24,100,48,445);g.fillStyle='rgba(255,255,255,.7)';for(const y of [200,420])for(let x=10;x<W;x+=50)g.fillRect(x,y-3,26,6);for(const x of [260,640,1020])for(let y=106;y<545;y+=50)g.fillRect(x-3,y,6,26);
-    for(const [x,y,s] of [[110,130,1],[450,120,1],[820,120,1],[1180,130,1],[110,330,1],[450,320,.9],[830,320,1],[1180,330,1],[440,510,1],[820,510,1]])treeAt(g,x,y+30,s);
+  makeLayer(){return layerOf((g,rng)=>{grassLayer(g,rng,'#a8e08a','#8fd078');for(const y of [200,420]){g.fillStyle='#d9d2c3';g.fillRect(0,y-36,W,72);}for(const x of [260,640,1020]){g.fillStyle='#d9d2c3';g.fillRect(x-36,100,72,445);}
+    g.fillStyle='#5bb8ea';g.beginPath();g.ellipse(835,490,75,30,0,0,7);g.fill();g.fillStyle='#e8f7ff';g.beginPath();g.ellipse(815,483,28,6,0,0,7);g.fill();
+    [[60,268],[165,268],[345,268],[450,262],[555,268],[725,262],[935,268],[1095,268],[1200,262],[70,480],[170,485],[350,480],[540,485],[1110,480],[1210,488],[345,118],[555,122],[725,118],[935,122]].forEach(([x,y],i)=>{const wall=['#ffd9a8','#ffc2d1','#c6e5ff','#fff2a8','#d9c8ff'][i%5],roof=['#e8593f','#4a78c2','#8a5a3c','#3c9d6b'][i%4];
+      g.fillStyle='rgba(0,0,0,.18)';g.fillRect(x-32,y+40,72,10);g.fillStyle=wall;g.fillRect(x-34,y,68,44);g.fillStyle=roof;g.beginPath();g.moveTo(x-42,y+3);g.lineTo(x,y-30);g.lineTo(x+42,y+3);g.fill();g.fillStyle='#7a4a2a';g.fillRect(x-8,y+20,16,24);g.fillStyle='#8fd8ff';g.fillRect(x-28,y+11,14,13);g.fillRect(x+14,y+11,14,13);});
+    for(let i=0;i<70;i++){g.fillStyle=['#fff','#ff8fb0','#ffd23f'][i%3];g.beginPath();g.arc((i*197)%W,105+(i*83)%430,3,0,7);g.fill();}
+    g.fillStyle='#8a94a8';for(const y of [200,420])g.fillRect(0,y-24,W,48);for(const x of [260,640,1020])g.fillRect(x-24,100,48,445);g.fillStyle='rgba(255,255,255,.7)';for(const y of [200,420])for(let x=10;x<W;x+=50)g.fillRect(x,y-3,26,6);for(const x of [260,640,1020])for(let y=106;y<545;y+=50)g.fillRect(x-3,y,6,26);
+    for(const [x,y,s] of [[110,130,1],[450,120,1],[820,120,1],[1180,130,1],[830,320,1],[440,510,1]])treeAt(g,x,y+30,s);
     g.fillStyle='#2b3350';g.fillRect(0,540,W,H-540);g.fillStyle='rgba(255,255,255,.15)';g.fillRect(0,536,W,6);});},
   update(dt){this.t+=dt;pgTick(dt);const b=this.bus;
     this.hold=TX_PADS.map(q=>players.some(p=>p.in.act&&kdOn(p,q,100)));

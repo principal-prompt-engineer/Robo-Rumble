@@ -23,10 +23,10 @@ const AmbulanceGame={id:'ambulance',name:'Ambulance Rescue',color:'#ef4444',
     this.amb={x:AM_DOOR.x,y:AM_DOOR.y};this.newCase();},
   newCase(){this.cs=this.order[this.c%3];this.ph='drive1';this.pt=0;this.S=this.pickSpot();this.pat={fix1:false,cured:false,inAmb:false,heart:0};this.tries=0;
     players.forEach(p=>{p.item=null;p.say=null;p.vx=p.vy=0;p.stun=0;p.x=this.amb.x+(p.i%3)*8;p.y=this.amb.y+(p.i>>1)*8;});},
-  pickSpot(){let q;do{q={x:rnd(150,820),y:rnd(180,390)};}while(dist(q.x,q.y,AM_DOOR.x,AM_DOOR.y)<420);return q;},
+  pickSpot(){let q;do{q={x:rnd(150,820),y:rnd(270,400)};}while(dist(q.x,q.y,AM_DOOR.x,AM_DOOR.y)<420);return q;},
   progress(){return (this.c)+'/3 patients helped'+(this.won?' WON':'');},
   kit(){const base=this.ph==='scene'?{x:this.S.x,y:this.S.y+130}:{x:AM_HOSP.x-20,y:AM_HOSP.y+300};return [0,1,2].map(i=>({x:base.x-110+i*110,y:base.y,i}));},
-  patientPos(){return this.ph==='scene'||this.ph==='drive1'?{x:this.S.x+170,y:this.S.y-30}:{x:AM_HOSP.x,y:AM_HOSP.y+190};},
+  patientPos(){return this.ph==='scene'||this.ph==='drive1'?{x:this.S.x+170,y:this.S.y-30}:{x:AM_HOSP.x+130,y:AM_HOSP.y+200};},
   update(dt){this.t+=dt;this.pt+=dt;pgTick(dt);this.pat.heart=Math.max(0,this.pat.heart-dt);
     if(!this.won){const cs=AM_CASES_[this.cs],drv=players.filter(p=>this.jobOf(p)===0),med=players.filter(p=>this.jobOf(p)===1),doc=players.filter(p=>this.jobOf(p)===2);
       if(this.ph==='drive1'||this.ph==='drive2'){const tgt=this.ph==='drive1'?this.S:AM_DOOR,A=this.amb;
@@ -58,13 +58,13 @@ const AmbulanceGame={id:'ambulance',name:'Ambulance Rescue',color:'#ef4444',
     txt('HOSPITAL',AM_HOSP.x,92,22,'#fff');
     if(this.ph==='drive1'){glow(this.S.x,this.S.y,60,'#ff6b6b',.5+.2*Math.sin(t*5));ctx.fillStyle='#ff5c5c';ctx.beginPath();ctx.arc(this.S.x,this.S.y,22,0,7);ctx.fill();txt('!',this.S.x,this.S.y+12,34,'#fff');}
     if(this.ph==='drive2'){glow(AM_DOOR.x,AM_DOOR.y,70,'#9bffb0',.45+.2*Math.sin(t*5));}
+    this.amb_(A.x,A.y,t,driving||this.ph==='load');
     const P=this.patientPos();if(!this.pat.inAmb&&this.ph!=='drive2'&&this.ph!=='drive1')ks('kit_ambulance',10,P.x,P.y+50,0,{w:130});
     if(!this.pat.inAmb&&(this.ph!=='drive2')){const happy=this.pat.fix1&&this.ph!=='scene'||this.pat.cured;
       ctx.save();shadowEll(P.x,P.y+30,36,10,.25);ctx.fillStyle='#ffe0b8';ctx.strokeStyle='#243050';ctx.lineWidth=3;ctx.beginPath();ctx.arc(P.x,P.y-14,20,0,7);ctx.fill();ctx.stroke();ctx.fillStyle='#fff';rr(P.x-24,P.y+4,48,34,12);ctx.fill();ctx.stroke();ctx.fillStyle='#243050';ctx.beginPath();ctx.arc(P.x-7,P.y-18,2.6,0,7);ctx.arc(P.x+7,P.y-18,2.6,0,7);ctx.fill();ctx.beginPath();ctx.arc(P.x,P.y-6,6,happy?0.1*Math.PI:1.1*Math.PI,happy?0.9*Math.PI:1.9*Math.PI);ctx.stroke();ctx.restore();ks('kit_ambulance',happy?9:8,P.x,P.y-14,0,{w:64,mid:true});
       if(!this.pat.cured){const need=this.ph==='hosp'||this.ph==='done'?AM_CURE[cs.cure]:AM_AID[cs.aid];rrect(P.x-40,P.y-92,80,60,16,'#fff',need.c,6);amIssue(this.cs,P.x,P.y-62,1.1);}
       if(this.pat.heart>0)Icons.heart(P.x,P.y-110-(1.8-this.pat.heart)*14,14);}
     if(this.pat.inAmb||driving){}
-    this.amb_(A.x,A.y,t,driving||this.ph==='load');
     if(this.ph==='scene'||this.ph==='hosp'){const tiles=this.kit(),items=this.ph==='scene'?AM_AID:AM_CURE,need=this.ph==='scene'?cs.aid:cs.cure;
       rrect(tiles[0].x-70,tiles[0].y-56,3*110+30,110,16,'rgba(255,255,255,.75)','#243050',3);txt(this.ph==='scene'?'FIRST AID KIT':'HOSPITAL CABINET',tiles[1].x,tiles[0].y-62,15,'#243050');ks('kit_ambulance',11,tiles[0].x-96,tiles[0].y+44,0,{w:58});
       tiles.forEach((q,i)=>{const hint=this.tries>=2&&i===need&&Math.floor(t*4)%2;rrect(q.x-44,q.y-40,88,84,12,hint?'#fff6a0':'#fff',items[i].c,5);amIcon(items[i].k,q.x,q.y-8,1.4);txt(items[i].n,q.x,q.y+34,14,'#243050');});}

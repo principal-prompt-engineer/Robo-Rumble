@@ -35,10 +35,21 @@ const FishingGame={id:'fishing',name:'Fishing Trip',color:'#38bdf8',
   draw(){const t=animClock;ctx.drawImage(this.layer,0,0);
     for(const f of this.fish){ctx.save();ctx.translate(f.x,f.y);ctx.scale(f.v>0?1:-1,1);ctx.globalAlpha=.55;ctx.fillStyle=f.c;ctx.beginPath();ctx.ellipse(0,0,22,10,0,0,7);ctx.fill();ctx.beginPath();ctx.moveTo(-18,0);ctx.lineTo(-34,-10);ctx.lineTo(-34,10);ctx.fill();ctx.restore();}
     if(this.big){const B=this.big;ctx.save();ctx.globalAlpha=.9;ctx.translate(B.x,B.y+40-B.prog*20);ctx.fillStyle='#ff7a3d';ctx.strokeStyle='#243050';ctx.lineWidth=4;ctx.beginPath();ctx.ellipse(0,0,70,32,0,0,7);ctx.fill();ctx.stroke();ctx.beginPath();ctx.moveTo(-60,0);ctx.lineTo(-100,-26);ctx.lineTo(-100,26);ctx.closePath();ctx.fill();ctx.stroke();ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(32,-8,8,0,7);ctx.fill();ctx.fillStyle='#243050';ctx.beginPath();ctx.arc(34,-8,4,0,7);ctx.fill();ctx.restore();kdBar(B.x-90,B.y-90,180,20,B.prog,'#ffd23f');}
-    players.forEach((p,k)=>{const r=this.rod[k],bob=Math.sin(t*3+k)*4,fx_=r.fx||p.x,fy=(r.fy||430)+(r.s==='bite'?14+Math.sin(t*30)*6:bob);if(r.s!=='idle'){ctx.strokeStyle='rgba(255,255,255,.85)';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(p.x+20,p.y-62);ctx.quadraticCurveTo((p.x+fx_)/2,Math.min(p.y-120,fy-80),fx_,fy);ctx.stroke();
-        ctx.fillStyle='#ff4d4d';ctx.strokeStyle='#243050';ctx.lineWidth=2;ctx.beginPath();ctx.arc(fx_,fy,9,0,7);ctx.fill();ctx.stroke();ctx.fillStyle='#fff';ctx.fillRect(fx_-9,fy-3,18,6);
-        if(r.s==='bite')txt('!',fx_,fy-26,44,'#ffd23f');if(r.s==='hooked'){kdBar(fx_-40,fy-46,80,16,r.k,'#7ee081');}
-        if(r.s==='wait'){ctx.strokeStyle='rgba(255,255,255,.5)';ctx.lineWidth=2;ctx.beginPath();ctx.ellipse(fx_,fy+8,16+((t*20)%12),5,0,0,7);ctx.stroke();}}
+    players.forEach((p,k)=>{const r=this.rod[k],bob=Math.sin(t*3+k)*4,col=['#ff9f43','#ffd23f','#7ee081','#ff6b9d'][k%4];
+      if(r.s!==r.was){if(r.was==='hooked'&&r.s==='idle'&&this.caught>(r.n||0))r.fly={t,x:r.lx,y:r.ly};r.was=r.s;r.at=t;r.n=this.caught;}
+      const age=t-r.at,fish=(x,y,a,sc)=>{ctx.save();ctx.translate(x,y);ctx.rotate(a);ctx.scale(sc,sc);ctx.fillStyle=col;ctx.strokeStyle='#243050';ctx.lineWidth=2.5;ctx.beginPath();ctx.ellipse(0,0,24,12,0,0,7);ctx.fill();ctx.stroke();const w=Math.sin(t*18)*7;ctx.beginPath();ctx.moveTo(-20,0);ctx.lineTo(-38,-11+w);ctx.lineTo(-38,11+w);ctx.closePath();ctx.fill();ctx.stroke();ctx.fillStyle='#243050';ctx.beginPath();ctx.arc(13,-3,3,0,7);ctx.fill();ctx.restore();};
+      let fx_=r.fx||p.x,fy=(r.fy||430)+(r.s==='bite'?14+Math.sin(t*30)*6:bob);
+      const cast=r.s==='wait'&&age<.6?age/.6:1,q=r.s==='hooked'?clamp(r.k,0,1)*.7:0;fx_=lerp(fx_,p.x+30,q);fy=lerp(fy,p.y-10,q);
+      const swing=cast<1?-1.2+cast*2:(r.s==='hooked'?-.5+Math.sin(t*14)*.12:.5),hx=p.x+18,hy=p.y-36,tx=hx+Math.sin(swing)*58,ty=hy-Math.cos(swing)*58;
+      ctx.strokeStyle='#8a5a2b';ctx.lineWidth=5;ctx.beginPath();ctx.moveTo(hx,hy);ctx.lineTo(tx,ty);ctx.stroke();
+      if(r.s!=='idle'){if(cast<1){fx_=lerp(tx,fx_,cast);fy=lerp(ty,fy,cast)-Math.sin(cast*Math.PI)*110;}
+        if(r.s==='wait'&&cast===1){const u=Math.min(1,(age-.6)/1.6);ctx.globalAlpha=.3+.5*u;fish(fx_-(1-u)*70,fy+22+(1-u)*80,-.6*(1-u),.9);ctx.globalAlpha=1;}
+        ctx.strokeStyle='rgba(255,255,255,.85)';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(tx,ty);ctx.quadraticCurveTo((tx+fx_)/2,r.s==='hooked'?(ty+fy)/2:Math.max(ty,fy)+20,fx_,fy);ctx.stroke();
+        if(r.s==='bite')fish(fx_-6,fy+20,-.5,1);
+        if(r.s==='hooked'){r.lx=fx_;r.ly=fy;fish(fx_+Math.sin(t*11)*10,fy+8,-1.2+Math.sin(t*16)*.4,1.15);ctx.strokeStyle='#fff';ctx.lineWidth=3;ctx.beginPath();ctx.ellipse(fx_,fy+16,30+(t*50)%20,9,0,0,7);ctx.stroke();kdBar(fx_-40,fy-52,80,16,r.k,'#7ee081');}
+        else{ctx.fillStyle='#ff4d4d';ctx.strokeStyle='#243050';ctx.lineWidth=2;ctx.beginPath();ctx.arc(fx_,fy,9,0,7);ctx.fill();ctx.stroke();ctx.fillStyle='#fff';ctx.fillRect(fx_-9,fy-3,18,6);}
+        if(r.s==='bite')txt('!',fx_,fy-26,44,'#ffd23f');}
+      if(r.fly){const u=(t-r.fly.t)/.7;if(u>=1||u<0)r.fly=null;else fish(lerp(r.fly.x,FS_BUCKET.x,u),lerp(r.fly.y,FS_BUCKET.y-30,u)-Math.sin(u*Math.PI)*150,u*7,1.1);}
       if(r.hint>0)popTxt('wait for the float to dip...',p.x,p.y-130);});
     pgPlayers(this,p=>{const r=this.rod[players.indexOf(p)];return r&&(r.s==='hooked'||r.s==='teamreel'||r.s==='bigwait')&&p.in.act?'catch':(p.moving?'run':'idle');},p=>{const r=this.rod[players.indexOf(p)];return r?({idle:'press to cast',wait:'waiting...',bite:'PRESS NOW!',hooked:'HOLD to reel',bigwait:'HOLD!',teamreel:'HOLD!'}[r.s]||''):'';},68);
     // bucket

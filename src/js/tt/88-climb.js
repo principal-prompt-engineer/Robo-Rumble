@@ -11,13 +11,13 @@ const ClimbGame={id:'climb',name:'Mountain Climb',color:'#94a3b8',
     const lo=Math.min(...this.alt);
     if(!this.won){
       if(!this.gust&&this.gi<CL_GUSTS.length&&lo>=CL_GUSTS[this.gi]){this.gust={t:0,need:2.2,ok:0};sfx('siren');}
-      if(this.gust){const G=this.gust;G.t+=dt;const holders=players.filter(p=>p.in.act).length;G.ok+=dt*(holders/players.length);players.forEach((p,k)=>{if(!p.in.act&&G.t>.6){this.alt[k]=Math.max(0,this.alt[k]-dt*1.2);}});   // a robot that is not holding slips down a little, never far
+      if(this.gust){const G=this.gust;G.t+=dt;const holders=players.filter(p=>p.in.act).length;G.ok+=dt*(holders/players.length);players.forEach((p,k)=>{if(!p.in.act&&G.t>.6){this.alt[k]=Math.max(0,this.alt[k]-dt*6);}});   // a robot that is not holding slips down a little, never far
         if(G.ok>=G.need){this.gust=null;this.gi++;sfx('good');popText('Phew! Well held!',640,260,'#fff',34);}}
       else players.forEach((p,k)=>{if(p.in.pressed){const gap=this.alt[k]-lo,room=clamp(1-gap/CL_ROPE,0,1);this.alt[k]=Math.min(CL_TOP,this.alt[k]+.85*room);this.tap[k]=1;if(room<.25&&gap>CL_ROPE*.8)p.hint=this.t;sfx('pick');if(Math.random()<.5)fx({x:this.lane(k),y:360,vy:-30,life:.5,size:3,col:'#e8eef7'});}});
       if(Math.min(...this.alt)>=CL_TOP-.01){winNow(this);confetti(640,200,40);}
     }
     this.cam=lerp(this.cam,Math.max(...this.alt)*.5+lo*.5,1-Math.exp(-3*dt));
-    players.forEach((p,k)=>{p.x=this.lane(k);p.y=this.yOf(this.alt[k]);p.moving=this.tap[k]>.3;});
+    players.forEach((p,k)=>{p.x=640+(this.lane(k)-640)*(1-.7*clamp(this.alt[k]/CL_TOP,0,1));p.y=this.yOf(this.alt[k]);p.moving=this.tap[k]>.3;});
     winTick(this,dt);},
   yOf(a){return 540-(a-this.cam)*7.2;},
   bot(p,dt){const K=botKit(p,dt),I=K.I,k=players.indexOf(p);if(this.won)return I;
@@ -25,10 +25,9 @@ const ClimbGame={id:'climb',name:'Mountain Climb',color:'#94a3b8',
     p.cl=(p.cl||0)-dt;const rate=[3.2,4.4,5.2,3.8,4.8,4.0][k%6];if(p.cl<=0){p.cl=1/rate*(.8+.4*((k*7+Math.floor(this.t*3))%5)/5);I.pressed=true;}
     return I;},
   draw(){const t=animClock,cam=this.cam;ctx.save();kdSky(0,0,W,H,'#9fd4ff','#d9efff');
-    // the mountain face scrolls down as the team goes up
-    const top=this.yOf(CL_TOP+6);ctx.fillStyle='#8c95a8';ctx.fillRect(140,0,W-280,H);for(let i=-3;i<30;i++){const yy=(((i*70+cam*7.2)%700)+700)%700;ctx.fillStyle='rgba(60,70,95,.18)';ctx.beginPath();ctx.ellipse(220+((i*131)%(W-440)),yy,50,16,0,0,7);ctx.fill();ctx.fillStyle='rgba(255,255,255,.1)';ctx.beginPath();ctx.ellipse(260+((i*197)%(W-520)),(yy+300)%720,30,10,0,0,7);ctx.fill();}
-    ctx.fillStyle='#fff';ctx.fillRect(140,0,W-280,Math.max(0,top));ctx.fillStyle='#e6eef9';ctx.beginPath();ctx.moveTo(140,top);for(let x=140;x<=W-140;x+=40)ctx.lineTo(x,top+(x/40%2?14:-4));ctx.lineTo(W-140,top-60);ctx.lineTo(140,top-60);ctx.fill();
-    ctx.fillStyle='#6d7790';ctx.fillRect(0,0,140,H);ctx.fillRect(W-140,0,140,H);
+    const py=this.yOf(CL_TOP)+6,hw=y=>70+(y-py)*.62,tri=(b,col)=>{ctx.fillStyle=col;ctx.beginPath();ctx.moveTo(640-70,py);ctx.lineTo(640+70,py);ctx.lineTo(640+hw(b),b);ctx.lineTo(640-hw(b),b);ctx.fill();};
+    tri(H+40,'#8c95a8');ctx.fillStyle='rgba(50,60,90,.25)';ctx.beginPath();ctx.moveTo(640,py);ctx.lineTo(710,py);ctx.lineTo(640+hw(H+40),H+40);ctx.lineTo(760,H+40);ctx.fill();
+    const sb=py+170;tri(sb,'#fff');ctx.fillStyle='#fff';for(let i=0;i<7;i++){const x=640-hw(sb)+(i+.5)*hw(sb)*2/7;ctx.beginPath();ctx.moveTo(x-hw(sb)/7,sb-1);ctx.lineTo(x,sb+28+(i%2)*18);ctx.lineTo(x+hw(sb)/7,sb-1);ctx.fill();}
     for(const [i,a] of CL_GUSTS.entries()){const y=this.yOf(a)+30;if(y>60&&y<H){ctx.fillStyle='rgba(255,255,255,.35)';ctx.fillRect(140,y,W-280,8);}}
     // summit flag
     const fy=this.yOf(CL_TOP);if(fy>-100&&fy<H+100){ctx.strokeStyle='#5a3a1a';ctx.lineWidth=6;ctx.beginPath();ctx.moveTo(640,fy+10);ctx.lineTo(640,fy-80);ctx.stroke();ctx.fillStyle='#ff5c8a';ctx.beginPath();ctx.moveTo(640,fy-80);ctx.lineTo(700,fy-62);ctx.lineTo(640,fy-44);ctx.fill();txt('SUMMIT',640,fy+36,20,'#243050');}

@@ -1,5 +1,5 @@
-/* ===== DIG FOR TREASURE =====  The island is hidden in fog. The COLUMN lookout holds the button on tower 1 to light up one column, the ROW lookout holds the button on tower 2 to light up one row. Where the two lights cross, a big X shines:
-   the DIGGER walks there and holds the button to dig. Five treasures win. If a lookout lets go, the dig just waits. Jobs are random. */
+/* ===== DIG FOR TREASURE =====  Each lookout stands on a tower and PRESSES to step a light along columns (tower 1) or rows (tower 2) until it is on the star.
+   Where both lights are right, a big X shines and the digger HOLDS the button to dig. Five treasures win. Jobs are random. */
 const DG_N=['COLUMN LOOKOUT','ROW LOOKOUT','DIGGER'],DG_C=['#4dabf7','#ffb347','#7ee081'],DG_COLS=6,DG_ROWS=3,DG_X0=190,DG_Y0=190,DG_TW=150,DG_TH=120;
 const DG_TOW=[{x:90,y:250},{x:90,y:520}];
 const dgTile=(c,r)=>({x:DG_X0+c*DG_TW+DG_TW/2,y:DG_Y0+r*DG_TH+DG_TH/2});

@@ -43,7 +43,7 @@ const EMBEDDED_ART={"bg_podium":"data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQAB
 
 // Maintenance: do not edit these two lines by hand. tools/build.js (or build.ps1) writes the real build time
 // into the built file; here they stay as the 'unknown' placeholder.
-const BUILD_STAMP='2026-12-16 19:13:21'; // BUILD_STAMP
+const BUILD_STAMP='2026-12-16 20:07:55'; // BUILD_STAMP
 const BUILD_VERSION=null; // BUILD_VERSION
 function buildLabel(){return BUILD_STAMP==='unknown'?'Build unknown (v'+BUILD_VERSION+')':'Build '+BUILD_STAMP;}
 
@@ -4367,8 +4367,8 @@ const RocketGame={id:'rocket',name:'Rescue Rocket',color:'#4dabf7',
     for(let i=0;i<3;i++){const bx=x+w*(.1+i*.14),by=y+h*.7;rrect(bx,by,h*.18,h*.18,4,RK_COL[i],'#243050',2.5);}ctx.restore();}
 };
 
-/* ===== DIG FOR TREASURE =====  The island is hidden in fog. The COLUMN lookout holds the button on tower 1 to light up one column, the ROW lookout holds the button on tower 2 to light up one row. Where the two lights cross, a big X shines:
-   the DIGGER walks there and holds the button to dig. Five treasures win. If a lookout lets go, the dig just waits. Jobs are random. */
+/* ===== DIG FOR TREASURE =====  Each lookout stands on a tower and PRESSES to step a light along columns (tower 1) or rows (tower 2) until it is on the star.
+   Where both lights are right, a big X shines and the digger HOLDS the button to dig. Five treasures win. Jobs are random. */
 const DG_N=['COLUMN LOOKOUT','ROW LOOKOUT','DIGGER'],DG_C=['#4dabf7','#ffb347','#7ee081'],DG_COLS=6,DG_ROWS=3,DG_X0=190,DG_Y0=190,DG_TW=150,DG_TH=120;
 const DG_TOW=[{x:90,y:250},{x:90,y:520}];
 const dgTile=(c,r)=>({x:DG_X0+c*DG_TW+DG_TW/2,y:DG_Y0+r*DG_TH+DG_TH/2});
@@ -5332,7 +5332,7 @@ const HELP={
  pizza:['DOUGH: HOLD the button at the board to roll a pizza base for the next customer, then pass it on.','TOPPINGS: look at the customer\'s bubble and press at the bin of each topping it shows, then pass the pizza on.','WAITER: HOLD at the oven to bake the pizza, then carry it to the table with the same pizza picture and press.'],
  moon:['LANTERN: stand next to a flower and HOLD the button to give it light.','WATERING: stand next to a flower and HOLD the button to water it.','BEES: stand next to a flower and TAP the button three times to call the bees. A flower opens when it has light, water and bees.'],
  rocket:['SORTER: press next to a box on the belt to pick it up, then press at the bin with the same colour.','STACKER: press at a bin to take a box, carry it to the rocket and press. The rocket windows show which colours it still needs.','FUELER: HOLD the button at the fuel pump. When the rocket is full and fuelled it blasts off!'],
- dig:['COLUMN LOOKOUT: stand on your tower and HOLD the button to light one column of the island.','ROW LOOKOUT: stand on your tower and HOLD the button to light one row. Where the two lights cross, the X shines.','DIGGER: walk to the shining X and HOLD the button to dig. The lookouts must keep holding!'],
+ dig:['COLUMN LOOKOUT: stand on your tower and PRESS to move your light until it is on the ★ column.','ROW LOOKOUT: stand on your tower and PRESS to move your light until it is on the ★ row. Where the two lights cross, the X shines.','DIGGER: walk to the shining X and HOLD the button to dig. The lookouts must keep holding!'],
  whale:['Everybody stands on a note bubble: LOW, MIDDLE or HIGH.','Listen to the whale. It sings a tune, one note at a time.','Then sing it back: press your button on your bubble when it is its turn in the tune. A wrong note just means the whale sings again.'],
  snowman:['ROLLER: HOLD the button and keep walking on the snow to roll a snowball. Pass it to a Stacker.','STACKER: carry the ball to BUILD HERE and press to stack it.','DRESSER: take a scarf, a carrot nose or a hat from the chest (press) and press next to the snowman to put it on.'],
  taxi:['Stand on a pedal and HOLD the button: LEFT turns the taxi left, RIGHT turns it right, GAS makes it go. Let go of the gas and the taxi slows down.','Every pedal is needed! Drive to the animal with the exclamation mark, then to its house.','Bumping into the edge is harmless. Five animals need a lift.'],

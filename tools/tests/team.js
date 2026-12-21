@@ -4,7 +4,7 @@
 const h=require('./_harness')(process.argv[2]);const {ev,assert}=h;
 const N=ev('TT.GAMES.length'),names=ev('TT.GAMES.map(g=>g.name)');
 const grp=ev('TT.GAMES.map(g=>g.group)');
-assert(N===47&&grp.filter(x=>x==='team').length===33&&grp.filter(x=>x==='play').length===14,'thirty-three team games and fourteen playground games registered ('+names.join(', ')+')');
+assert(N===49&&grp.filter(x=>x==='team').length===35&&grp.filter(x=>x==='play').length===14,'thirty-five team games and fourteen playground games registered ('+names.join(', ')+')');
 assert(ev('typeof TT')==='object'&&ev('typeof FireGame')==='undefined'&&ev('typeof newRoles')==='undefined'&&ev('typeof handOver')==='undefined'&&ev('typeof botKit')==='undefined','Team Time lives inside the namespace TT (its game objects and kit are not global)');
 for(const n of [3,4,6])for(let i=0;i<N;i++){
   ev('TT.test.start('+i+','+n+')');
@@ -73,8 +73,35 @@ for(let i=0;i<N;i++){
  ev('TT.test.start('+gi('jungle')+',3)');ev('(()=>{const g=TT.test.game,p=TT.test.players[0];p.falls=3;g.cp=1;g.spawn(p,0);})()');assert(ev('TT.test.players[0].x')>900&&ev('TT.test.players[0].y')<400,'Jungle Jump: after three falls in a row a helping hand lifts the robot ahead');
  // Skydive: a formation is only made when everybody is in place and holding
  ev('TT.test.start('+gi('skydive')+',3)');ev('(()=>{const g=TT.test.game;g.ph="form";const S=g.slots();TT.test.players.forEach((p,i)=>{p.x=S[i].x;p.y=S[i].y;p.in={mx:0,my:0,act:i>0,pressed:false};});g.hold=0;g.update(.5);})()');assert(ev('TT.test.game.hold')===0,'Skydive: no formation while one robot is not holding the button');
- let bad=[];for(const id of ['fishing','butterfly','climb','puffling','carnival','hub','cops','ambulance','skydive','mission','jungle'])for(const [n,hu,late] of [[3,3,0],[4,2,8],[6,3,5]]){let w=0;for(let k=0;k<2;k++)if(ev('TT.test.runMixed('+gi(id)+','+n+','+hu+',320,'+late+')').won)w++;if(w<2)bad.push(id+' '+n+'/'+hu+'/'+late+' '+w+'/2');}
- assert(bad.length===0,'the eleven new games are won with children stand-ins plus helper robots, also when a child starts late '+bad.join(', '));}
+ let bad=[];for(const id of ['fishing','butterfly','climb','puffling','carnival','hub','cops','ambulance','skydive','mission','jungle','linecrew','tightrope'])for(const [n,hu,late] of [[3,3,0],[4,2,8],[6,3,5]]){let w=0;for(let k=0;k<2;k++)if(ev('TT.test.runMixed('+gi(id)+','+n+','+hu+',320,'+late+')').won)w++;if(w<2)bad.push(id+' '+n+'/'+hu+'/'+late+' '+w+'/2');}
+ assert(bad.length===0,'the thirteen new games are won with children stand-ins plus helper robots, also when a child starts late '+bad.join(', '));}
+// v18: the ambulance patient, Storm Line Crew and Tightrope Walker
+{const gi=id=>ev("TT.GAMES.findIndex(g=>g.id==='"+id+"')");
+ // Ambulance: the patient is wheeled out at the hospital (it used to stay hidden in the ambulance) and stays at the scene while being loaded
+ let r=ev('(()=>{TT.test.start('+gi('ambulance')+',3);const g=TT.test.game;let sc=null;for(let k=0;k<60*120&&g.ph!=="hosp";k++){TT.test.step(1/60);if(g.ph==="load"&&!sc)sc=Math.abs(g.patientPos().x-(g.S.x+170))<1;}return {ph:g.ph,shown:g.patientShown(),loadAtScene:sc};})()');
+ assert(r.ph==='hosp'&&r.shown===true,'Ambulance Rescue: the patient is visible in the hospital stage');assert(r.loadAtScene===true,'Ambulance Rescue: while being loaded the patient is still at the scene, not at the hospital');
+ // Storm Line Crew: four sites in four columns, all three faults, each fault has its own two parts, a wrong part is refused, the jobs rotate
+ const lc=gi('linecrew');
+ ev('TT.test.start('+lc+',3)');
+ assert(ev('new Set(TT.test.game.sites.map(s=>s.x)).size')===4&&ev('new Set(TT.test.game.sites.map(s=>s.kind)).size')===3,'Storm Line Crew: four sites in four different columns and all three faults (pole down, line broken, transformer) turn up');
+ assert(ev('JSON.stringify(TT.test.game.F.items)').length>0&&ev('(()=>{const f=TT.test.game.F;return f.items.length===2&&f.items.every(k=>TT.test.game.shelf.includes(k));})()'),'Storm Line Crew: every fault needs two parts and both are on the shelves');
+ let wrong=ev('(()=>{const g=TT.test.game,P=TT.test.players,pk=P.find(p=>g.role(p)===0),w=g.shelf.find(k=>!g.F.items.includes(k)),s=g.slotOf(w);pk.x=s.x;pk.y=s.y;pk.in={mx:0,my:0,act:false,pressed:true};g.update(1/60);return !!pk.item;})()');
+ assert(wrong===false,'Storm Line Crew: a part the fault does not need is refused');
+ let right=ev('(()=>{const g=TT.test.game,P=TT.test.players,pk=P.find(p=>g.role(p)===0),k=g.F.items[0],s=g.slotOf(k);pk.x=s.x;pk.y=s.y;pk.in={mx:0,my:0,act:false,pressed:true};g.update(1/60);return pk.item&&pk.item.k===k;})()');
+ assert(right===true,'Storm Line Crew: the right part is taken from the shelf');
+ let rot=ev('(()=>{TT.test.start('+lc+',3);const g=TT.test.game,r0=g.roles.slice(),seen=[0,1,2].map(()=>new Set());let ok=true;for(let k=0;k<60*200&&g.c<3;k++){TT.test.step(1/60);if(g.ph==="pack"&&g.pt<.1)g.roles.forEach((r,i)=>seen[i].add(r));}return {c:g.c,all:seen.every(s=>s.size===3),shifted:g.roles.every((r,i)=>r===(r0[i]+3)%3)};})()');
+ assert(rot.c===3&&rot.all,'Storm Line Crew: over three call-outs every robot does every job');
+ // Tightrope Walker: a fall lands in the net and goes back to the last flag; a helper pulls the walker upright; the act is finished even if both helpers do nothing
+ const tw=gi('tightrope');
+ ev('TT.test.start('+tw+',3)');ev('(()=>{const g=TT.test.game;g.pg=.6;g.cp=2;g.a=1.2;g.update(1/60);})()');
+ assert(ev('TT.test.game.ph')==='fall'&&ev('TT.test.game.falls')===1,'Tightrope Walker: leaning too far is a fall into the net');
+ ev('(()=>{const g=TT.test.game;for(let k=0;k<60*3&&g.ph==="fall";k++)g.update(1/60);})()');
+ assert(ev('TT.test.game.ph')==='walk'&&Math.abs(ev('TT.test.game.pg')-.5)<1e-9&&ev('TT.test.game.a')===0,'Tightrope Walker: after the fall the walker is back on the last flag, upright');
+ const lean=(help)=>ev('(()=>{TT.test.start('+tw+',3);const g=TT.test.game,P=TT.test.players,l=P.find(p=>g.role(p)===1),pad={x:190,y:596};g.a=-.6;g.w=0;g.calm=9;for(let k=0;k<30;k++){P.forEach(p=>{p.in={mx:0,my:0,act:false,pressed:false};});if('+help+'){l.x=pad.x;l.y=pad.y;l.in={mx:0,my:0,act:true,pressed:false};}g.update(1/60);}return g.a;})()');
+ assert(Math.abs(lean(true))<Math.abs(lean(false))-.05,'Tightrope Walker: the left helper holding on the pad pulls a walker who leans left back upright');
+ let idle=ev('(()=>{TT.test.start('+tw+',3);const g=TT.test.game,ob=g.bot;g.bot=function(p,dt){const I=ob.call(this,p,dt);if(this.role(p)!==0){I.act=false;I.mx=0;I.my=0;}return I;};const r=TT.test.run(700);return {won:r.won,falls:g.falls};})()');
+ assert(idle.won,'Tightrope Walker: even when both helpers do nothing the three acts are finished (every fall makes the rope calmer), after '+idle.falls+' falls');
+}
 // Shape Builders needs a child's own crew for some pieces: robots must wait politely, help the child's piece (all of them, never split) and never deadlock, also when the child arrives late
 const si=ev("TT.GAMES.findIndex(g=>g.id==='shape')");
 for(const [n,hu,late] of [[3,1,0],[3,2,25],[4,1,25],[4,3,0],[6,3,25]]){let w=0;for(let k=0;k<4;k++)if(ev('TT.test.runMixed('+si+','+n+','+hu+',240,'+late+')').won)w++;

@@ -14,10 +14,17 @@ for i in LOBBY_IDS:
     if not os.path.exists(f):continue
     im=Image.open(f).convert('RGB');w,h=im.size;s=max(480/w,270/h);im=im.resize((max(480,round(w*s)),max(270,round(h*s))),Image.LANCZOS)
     l=(im.width-480)//2;t=(im.height-270)//2;im.crop((l,t,l+480,t+270)).save(ART+'/lvl_tt_'+i+'.jpg',quality=90)
+# wide pictures without a key colour: art_src/gemini/bg/<name>.jpg -> art/bg_<name>.jpg (1280x720)
+for i in ['skydive_ground','skydive_landing']:
+    f=SRC+'/bg/'+i+'.jpg'
+    if not os.path.exists(f):continue
+    im=Image.open(f).convert('RGB');s_=max(1280/im.width,720/im.height);im=im.resize((max(1280,round(im.width*s_)),max(720,round(im.height*s_))),Image.LANCZOS)
+    l=(im.width-1280)//2;t=(im.height-720)//2;im.crop((l,t,l+1280,t+720)).save(ART+'/bg_'+i+'.jpg',quality=86)
 # name: (file, cols, rows, cells, key, max side in px of the biggest sprite)
 KITS={'animals':('animals',5,2,10,'G',190),'dragon':('dragon',2,2,4,'M',400),'whale':('whale',2,2,4,'M',440),'pizza':('pizza',4,3,11,'M',210),'snowman':('snowman',4,3,12,'M',230),'moon':('moon',4,3,12,'M',230),
  'rocket':('rocket',4,3,12,'M',250),'taxi':('taxi',3,2,6,'M',230),'treasure':('treasure',4,2,8,'M',230),'ambulance':('ambulance',4,3,12,'M',210),'jungle':('jungle',4,3,12,'M',270),
- 'carnival':('carnival',3,2,6,'M',300),'cops':('cops',4,2,8,'M',210),'mission':('mission',4,3,12,'M',230)}
+ 'carnival':('carnival',3,2,6,'M',300),'cops':('cops',4,2,8,'M',210),'mission':('mission',4,3,12,'M',230),
+ 'skydive':('skydive',3,2,6,'M',330),'sky':('sky',4,2,8,'M',300)}
 HARSH={'moon':(6,9),'treasure':(5,),'mission':(2,)}   # cells with a glow
 def alpha_of(a,key,hard=False):
     r,g,b=a[:,:,0],a[:,:,1],a[:,:,2]

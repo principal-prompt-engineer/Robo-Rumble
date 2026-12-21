@@ -14,8 +14,8 @@ let bad=0;const ok=(c,m)=>{console.log((c?'ok  : ':'FAIL: ')+m);if(!c){bad++;pro
   const p=await ctxb.newPage(),errs=[];p.on('pageerror',e=>errs.push(e.message));p.on('console',m=>{if(m.type()==='error')errs.push(m.text());});
   await p.goto(file);await p.waitForTimeout(1500);
   const ev=(f,a)=>p.evaluate(f,a),st=()=>ev(()=>state);
-  ok(await ev(()=>typeof TT==='object'&&TT.GAMES.length===47),'Team Time loaded: thirty-three team games + fourteen playground games in one namespace');
-  ok(await ev(()=>Object.keys(ART.img).filter(k=>k.startsWith('lvl_tt_')).length===50),'pictures for all 47 games, Surprise me! and the two playlists are embedded');
+  ok(await ev(()=>typeof TT==='object'&&TT.GAMES.length===49),'Team Time loaded: thirty-five team games + fourteen playground games in one namespace');
+  ok(await ev(()=>Object.keys(ART.img).filter(k=>k.startsWith('lvl_tt_')).length===52),'pictures for all 49 games, Surprise me! and the two playlists are embedded');
   await p.screenshot({path:out+'/00-prejoin.png'});
   // join: keyboard 1 (arrows, Enter) and keyboard 2 (WASD, Space)
   await p.keyboard.press('Enter');await p.keyboard.press('Space');await p.waitForTimeout(200);

@@ -5,7 +5,15 @@
 const KD_PAL=['#ff6b6b','#ffd43b','#4dabf7','#51cf66','#cc5de8','#ff922b'];
 const kdOn=(p,pad,r)=>dist(p.x,p.y,pad.x,pad.y)<=(r||95);
 /* draw sprite i of picture kit k with its bottom-centre at (x,y) and the given HEIGHT (o.w = give the WIDTH instead, o.mid = centre it on (x,y), o.flip, o.rot, o.alpha); returns false when the art is missing so that the caller draws the code version */
-function ks(k,i,x,y,h,o){const r=HOST.kit(k,i);if(!r)return false;o=o||{};const c=r.c,s=o.w?o.w/c[2]:h/c[3],w=c[2]*s,hh=c[3]*s;ctx.save();if(o.alpha!==undefined)ctx.globalAlpha*=o.alpha;ctx.translate(x,y);if(o.rot)ctx.rotate(o.rot);if(o.flip)ctx.scale(-1,1);ctx.drawImage(r.im,c[0],c[1],c[2],c[3],-w/2,o.mid?-hh/2:-hh,w,hh);ctx.restore();return true;}
+const KS_TINT={};   // sprites drawn in white and grey are recoloured per player: one small canvas per sprite and colour
+function ksTinted(k,i,r,col){const key=k+'|'+i+'|'+col;let t=KS_TINT[key];if(t)return t;const c=r.c;t=document.createElement('canvas');t.width=c[2];t.height=c[3];const g=t.getContext('2d');
+  g.drawImage(r.im,c[0],c[1],c[2],c[3],0,0,c[2],c[3]);g.globalCompositeOperation='color';g.fillStyle=col;g.fillRect(0,0,c[2],c[3]);   // the hue and strength of the colour, keeping the shading of the grey
+  g.globalCompositeOperation='multiply';g.globalAlpha=.55;g.fillRect(0,0,c[2],c[3]);   // and a little deeper so it does not look washed out
+  g.globalAlpha=1;g.globalCompositeOperation='destination-in';g.drawImage(r.im,c[0],c[1],c[2],c[3],0,0,c[2],c[3]);return KS_TINT[key]=t;}
+function ks(k,i,x,y,h,o){const r=HOST.kit(k,i);if(!r)return false;o=o||{};const c=r.c,s=o.w?o.w/c[2]:h/c[3],w=c[2]*s,hh=c[3]*s;ctx.save();if(o.alpha!==undefined)ctx.globalAlpha*=o.alpha;ctx.translate(x,y);if(o.rot)ctx.rotate(o.rot);if(o.flip)ctx.scale(-1,1);
+  if(o.tint)ctx.drawImage(ksTinted(k,i,r,o.tint),-w/2,o.mid?-hh/2:-hh,w,hh);else ctx.drawImage(r.im,c[0],c[1],c[2],c[3],-w/2,o.mid?-hh/2:-hh,w,hh);ctx.restore();return true;}
+/* a whole picture (bg_*), fitted over the screen; false while it is missing */
+function kbg(k,x,y,w,h){const im=HOST.bg&&HOST.bg(k);if(!im)return false;ctx.drawImage(im,x||0,y||0,w||W,h||H);return true;}
 function kdPad(x,y,r,col,label,lit){ctx.save();ctx.fillStyle='rgba(255,255,255,.3)';ctx.beginPath();ctx.arc(x,y,r,0,7);ctx.fill();if(lit){ctx.globalAlpha=.42;ctx.fillStyle=col;ctx.beginPath();ctx.arc(x,y,r,0,7);ctx.fill();ctx.globalAlpha=1;}
   ctx.lineWidth=lit?10:6;ctx.strokeStyle=col;ctx.beginPath();ctx.arc(x,y,r,0,7);ctx.stroke();ctx.restore();if(label)txt(label,x,y+r+24,17,'#fff');}
 function kdBar(x,y,w,h,k,col){rrect(x,y,w,h,h/2,'rgba(14,22,48,.72)','rgba(255,255,255,.45)',2);if(k>0)rrect(x+2,y+2,Math.max(h-4,(w-4)*clamp(k,0,1)),h-4,(h-4)/2,col||'#7ee081');}

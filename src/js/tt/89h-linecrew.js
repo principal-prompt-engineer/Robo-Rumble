@@ -8,8 +8,9 @@ const LC_DEPOT={x:560,y:585},LC_ROAD=335,LC_SLOT=[{x:100,y:527},{x:235,y:527},{x
 const LC_COLS=[{x:200,rows:[270]},{x:430,rows:[270]},{x:660,rows:[270,490]},{x:890,rows:[270,490]},{x:1120,rows:[270,490]}];   // at most one site per column: the road runs between the two rows
 const LC_F=[{k:'pole',n:'POLE DOWN',c:'#c98e55',items:['pole','arm']},{k:'line',n:'LINE BROKEN',c:'#3dd68c',items:['reel','clamp']},{k:'trans',n:'TRANSFORMER FAULT',c:'#4dabf7',items:['xfmr','fuse']}];
 const LC_NAME={pole:'new pole',arm:'cross-arm',reel:'cable reel',clamp:'clamps',xfmr:'transformer',fuse:'fuse'};
+const LC_KIT={pole:[5,50],arm:[6,58],reel:[7,52],clamp:[8,60],xfmr:[9,44],fuse:[10,46]};   // cell of the kit_linecrew picture and its width at s=1
 /* the six parts, drawn centred on (x,y), about 44 px big at s=1 */
-function lcItem(k,x,y,s){ctx.save();ctx.translate(x,y);ctx.scale(s,s);ctx.lineWidth=2.6;ctx.strokeStyle='#243050';ctx.lineJoin='round';
+function lcItem(k,x,y,s){const q=LC_KIT[k];if(q&&ks('kit_linecrew',q[0],x,y,0,{w:q[1]*s,mid:true}))return;ctx.save();ctx.translate(x,y);ctx.scale(s,s);ctx.lineWidth=2.6;ctx.strokeStyle='#243050';ctx.lineJoin='round';
   if(k==='pole'){ctx.rotate(-.7);ctx.fillStyle='#c98e55';rr(-6,-24,12,48,3);ctx.fill();ctx.stroke();ctx.fillStyle='#a8703c';for(const dy of [-12,0,12]){ctx.fillRect(-6,dy,12,3);}ctx.fillStyle='#8a5a2b';ctx.fillRect(-6,-24,12,5);}
   else if(k==='arm'){ctx.fillStyle='#d8a469';rr(-24,-3,48,10,3);ctx.fill();ctx.stroke();for(const dx of [-16,0,16]){ctx.fillStyle='#e8eef7';rr(dx-4,-13,8,10,3);ctx.fill();ctx.stroke();}}
   else if(k==='reel'){ctx.fillStyle='#ffd23f';ctx.beginPath();ctx.arc(0,0,18,0,7);ctx.fill();ctx.stroke();ctx.strokeStyle='#8a6d00';ctx.lineWidth=2;ctx.beginPath();ctx.arc(0,0,12,0,7);ctx.arc(0,0,7,0,7);ctx.stroke();ctx.fillStyle='#243050';ctx.beginPath();ctx.arc(0,0,3.5,0,7);ctx.fill();ctx.strokeStyle='#243050';ctx.lineWidth=2.6;ctx.beginPath();ctx.moveTo(10,15);ctx.quadraticCurveTo(22,24,28,14);ctx.stroke();}
@@ -22,7 +23,7 @@ function lcArm(x,y,al){ctx.save();if(al!==undefined)ctx.globalAlpha*=al;ctx.tran
 function lcWire(x1,y1,x2,y2,sag,on,t,al){ctx.save();if(al!==undefined)ctx.globalAlpha*=al;const mx=(x1+x2)/2,my=(y1+y2)/2+sag;ctx.lineCap='round';ctx.strokeStyle='#243050';ctx.lineWidth=3.2;ctx.beginPath();ctx.moveTo(x1,y1);ctx.quadraticCurveTo(mx,my,x2,y2);ctx.stroke();
   if(on){ctx.strokeStyle='rgba(255,226,90,.95)';ctx.lineWidth=2;ctx.setLineDash([9,13]);ctx.lineDashOffset=-t*70;ctx.beginPath();ctx.moveTo(x1,y1);ctx.quadraticCurveTo(mx,my,x2,y2);ctx.stroke();ctx.setLineDash([]);}ctx.restore();}
 function lcSpark(x,y,t,s){if(Math.sin(t*23+x)<-.2)return;ctx.save();ctx.translate(x,y);ctx.strokeStyle='#fff6a0';ctx.lineWidth=2.5;ctx.lineCap='round';for(let i=0;i<5;i++){const a=i*1.26+t*9,r1=4*s,r2=(10+6*Math.sin(t*31+i))*s;ctx.beginPath();ctx.moveTo(Math.cos(a)*r1,Math.sin(a)*r1);ctx.lineTo(Math.cos(a)*r2,Math.sin(a)*r2);ctx.stroke();}glow(0,0,16*s,'#ffe066',.8);ctx.restore();}
-function lcHouse(x,base,w,h,col,on){ctx.save();ctx.strokeStyle='#243050';ctx.lineWidth=3;ctx.fillStyle=col;ctx.fillRect(x-w/2,base-h,w,h);ctx.strokeRect(x-w/2,base-h,w,h);ctx.fillStyle='#8a5a4b';ctx.beginPath();ctx.moveTo(x-w/2-6,base-h);ctx.lineTo(x,base-h-20);ctx.lineTo(x+w/2+6,base-h);ctx.closePath();ctx.fill();ctx.stroke();
+function lcHouse(x,base,w,h,col,on){if(ks('kit_linecrew',on?4:3,x,base+2,0,{w:w*1.45})){if(on)glow(x,base-26,40,'#ffe066',.4);return;}ctx.save();ctx.strokeStyle='#243050';ctx.lineWidth=3;ctx.fillStyle=col;ctx.fillRect(x-w/2,base-h,w,h);ctx.strokeRect(x-w/2,base-h,w,h);ctx.fillStyle='#8a5a4b';ctx.beginPath();ctx.moveTo(x-w/2-6,base-h);ctx.lineTo(x,base-h-20);ctx.lineTo(x+w/2+6,base-h);ctx.closePath();ctx.fill();ctx.stroke();
   ctx.fillStyle='#7a4f2b';ctx.fillRect(x-5,base-17,10,17);ctx.strokeRect(x-5,base-17,10,17);
   for(const dx of [-w/2+7,w/2-21]){ctx.fillStyle=on?'#ffe27a':'#46506b';ctx.fillRect(x+dx,base-h+9,14,13);ctx.strokeRect(x+dx,base-h+9,14,13);if(on)glow(x+dx+7,base-h+15,24,'#ffe066',.55);}ctx.restore();}
 /* one site of the grid: two poles with a wire between them, two houses, and the fault k (0 pole down, 1 line broken, 2 transformer) repaired to the fraction pr (0 broken ... 1 mended); on = power is on */
@@ -32,8 +33,9 @@ function lcSite(x,y,k,pr,on,t){ctx.save();ctx.translate(x,y);
   lcHouse(-46,base,56,46,'#efc3ad',on);lcHouse(42,base,60,52,'#b4d0ec',on);
   lcPole(L,top,base,0);lcArm(L,top+8);
   if(k===0){   // POLE DOWN: a stump and a fallen pole; a new pole is raised, the cross-arm goes on top, the wire is pulled up
-    lcPole(R,base-24,base,0);
-    if(ea<1){ctx.save();ctx.globalAlpha=1-ea;ctx.translate(62,base+20);ctx.rotate(.08);ctx.fillStyle='#b9824b';ctx.strokeStyle='#243050';ctx.lineWidth=3;ctx.beginPath();ctx.rect(-8,-9,104,18);ctx.fill();ctx.stroke();ctx.fillStyle='rgba(60,30,10,.25)';ctx.fillRect(-8,-9,104,5);lcArm(84,-2,1);ctx.restore();}
+    const fk=HOST.kit('kit_linecrew',2);
+    if(fk){if(ea<1)ks('kit_linecrew',2,R+62,base+20,0,{w:118,alpha:1-ea});}else lcPole(R,base-24,base,0);
+    if(!fk&&ea<1){ctx.save();ctx.globalAlpha=1-ea;ctx.translate(62,base+20);ctx.rotate(.08);ctx.fillStyle='#b9824b';ctx.strokeStyle='#243050';ctx.lineWidth=3;ctx.beginPath();ctx.rect(-8,-9,104,18);ctx.fill();ctx.stroke();ctx.fillStyle='rgba(60,30,10,.25)';ctx.fillRect(-8,-9,104,5);lcArm(84,-2,1);ctx.restore();}
     if(a>0)lcPole(R,top,base,(1-ea)*1.35);
     if(b>0)lcArm(R,top+8-(1-eb)*70,eb);
     const ex=lerp(R-42,wr.x,eb),ey=lerp(base+8,wr.y,eb);lcWire(wl.x,wl.y,ex,ey,lerp(26,12,eb),on&&pr>=1,t);
@@ -52,7 +54,9 @@ function lcSite(x,y,k,pr,on,t){ctx.save();ctx.translate(x,y);
     if(b>0){ctx.save();ctx.globalAlpha=eb;ctx.translate(tx-30,ty-18+(1-eb)*-20);ctx.rotate(-.4);ctx.fillStyle='#ffd23f';ctx.strokeStyle='#243050';ctx.lineWidth=2.5;rr(-4,-12,8,24,4);ctx.fill();ctx.stroke();ctx.restore();}}
   if(on)glow(0,top,150,'#ffe27a',.18);
   ctx.restore();}
-function lcTruck(x,y,flip,t,beacon){ctx.save();ctx.translate(x,y);if(flip)ctx.scale(-1,1);shadowEll(0,34,78,11,.3);ctx.strokeStyle='#243050';ctx.lineWidth=3.4;ctx.lineJoin='round';
+function lcTruck(x,y,flip,t,beacon){ctx.save();ctx.translate(x,y);if(flip)ctx.scale(-1,1);shadowEll(0,34,78,11,.3);
+  if(ks('kit_linecrew',0,0,40,0,{w:186})){if(beacon&&Math.floor(t*6)%2)glow(49,-60,42,'#ffd23f',.6);ctx.restore();return;}
+  ctx.strokeStyle='#243050';ctx.lineWidth=3.4;ctx.lineJoin='round';
   ctx.strokeStyle='#243050';ctx.lineWidth=7;ctx.beginPath();ctx.moveTo(-40,-40);ctx.lineTo(-6,-96);ctx.stroke();ctx.strokeStyle='#ffd23f';ctx.lineWidth=3.5;ctx.beginPath();ctx.moveTo(-40,-40);ctx.lineTo(-6,-96);ctx.stroke();
   rrect(-18,-110,26,20,5,'#e8eef7','#243050',3);   // bucket of the lifting arm
   rrect(-76,-44,100,58,6,'#f4f7ff','#243050',3.4);ctx.fillStyle='#ffd23f';ctx.fillRect(-73,-8,94,9);   // load bed with a stripe
@@ -132,7 +136,7 @@ const LinecrewGame={id:'linecrew',name:'Storm Line Crew',color:'#f59e0b',
   draw(){const t=animClock,S=this.S,F=this.F,T=this.T;ctx.drawImage(this.layer,0,0);
     // the sites of the grid: waiting ones show their fault and a number, the one to mend glows, mended ones have the lights on
     this.sites.forEach(s=>{const cur=s===S&&!s.done,pr=s.done?1:(cur?this.pr:0);ctx.save();ctx.translate(s.x,s.y);ctx.scale(.8,.8);lcSite(0,0,s.kind,pr,s.done,t);ctx.restore();
-      const by=s.y-122;if(s.done){star(s.x,by,15,t,'#ffd23f','#243050');}
+      const by=s.y-122;if(s.done){if(!ks('kit_sky',7,s.x,by,0,{w:46,mid:true}))star(s.x,by,15,t,'#ffd23f','#243050');}
       else if(cur&&(this.ph==='pack'||this.ph==='drive')){glow(s.x,s.y-30,110,'#ff6b6b',.35+.15*Math.sin(t*5));ctx.fillStyle='#ff5c5c';ctx.beginPath();ctx.arc(s.x,by,19,0,7);ctx.fill();ctx.strokeStyle='#fff';ctx.lineWidth=3;ctx.stroke();txt('!',s.x,by+10,28,'#fff');}
       else if(!cur){ctx.fillStyle='rgba(36,48,80,.75)';ctx.beginPath();ctx.arc(s.x,by,15,0,7);ctx.fill();txt(String(s.n+1),s.x,by+8,20,'#fff');}});
     if(this.ph==='drive'){const gx=S.x,gy=LC_ROAD;glow(gx,gy,80,'#9bffb0',.5+.2*Math.sin(t*5));ctx.save();ctx.strokeStyle='#9bffb0';ctx.lineWidth=5;ctx.setLineDash([12,10]);ctx.lineDashOffset=-t*30;ctx.beginPath();ctx.arc(gx,gy,76,0,7);ctx.stroke();ctx.restore();Icons.arrow(gx,gy-102+Math.sin(t*6)*6,16);}
@@ -154,7 +158,7 @@ const LinecrewGame={id:'linecrew',name:'Storm Line Crew',color:'#f59e0b',
     if(this.ph==='drive')players.filter(p=>this.role(p)===1).forEach(p=>drawTag(p,T.x,T.y-122,p.bot?CNAMES[p.i]+' bot':CNAMES[p.i],'DRIVER'));
     fxDraw();players.forEach(p=>{if(this.ph!=='drive')drawSay(p,p.x,p.y-120);});
     kdBanner(this.ph==='pack'?'PACKER: pack the truck for '+F.n+'!':this.ph==='drive'?'DRIVER: drive to the glowing spot!':this.ph==='repair'?'REPAIRER: fit the parts, one by one!':'POWER IS BACK ON!','#f59e0b',860,W/2,84);
-    hudPanel('POWER ON',4,this.fixed,(x,y,i,done)=>{ctx.save();ctx.translate(x,y);ctx.fillStyle=done?'#ffe27a':'rgba(255,255,255,.2)';ctx.strokeStyle='#fff';ctx.lineWidth=2;ctx.beginPath();ctx.arc(0,-3,10,0,7);ctx.fill();ctx.stroke();ctx.fillStyle=done?'#ffd23f':'#8896b8';ctx.fillRect(-5,6,10,6);if(done)glow(0,-3,26,'#ffe066',.7);ctx.restore();});
+    hudPanel('POWER ON',4,this.fixed,(x,y,i,done)=>{ctx.save();ctx.translate(x,y);if(ks('kit_linecrew',11,0,-4,0,{w:30,mid:true,alpha:done?1:.35})){ctx.restore();return;}ctx.fillStyle=done?'#ffe27a':'rgba(255,255,255,.2)';ctx.strokeStyle='#fff';ctx.lineWidth=2;ctx.beginPath();ctx.arc(0,-3,10,0,7);ctx.fill();ctx.stroke();ctx.fillStyle=done?'#ffd23f':'#8896b8';ctx.fillRect(-5,6,10,6);if(done)glow(0,-3,26,'#ffe066',.7);ctx.restore();});
     tipBar(this,'Packer: take the parts shown on the work order (same colour frame) to the truck · Driver: drive to the glowing spot · Repairer: press at the truck for a part, then press at the fault',26);
     if(this.won)winOverlay(this,'THE LIGHTS ARE ON!','What a line crew!',230);},
   thumb(x,y,w,h,t){ctx.save();rr(x,y,w,h,16);ctx.clip();const g=ctx.createLinearGradient(0,y,0,y+h);g.addColorStop(0,'#3a4772');g.addColorStop(.6,'#7a90b9');g.addColorStop(1,'#a6dd8f');ctx.fillStyle=g;ctx.fillRect(x,y,w,h);

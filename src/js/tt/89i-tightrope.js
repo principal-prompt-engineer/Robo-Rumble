@@ -69,17 +69,21 @@ const TightropeGame={id:'tightrope',name:'Tightrope Walker',color:'#e5484d',
   draw(){const t=animClock,wk=this.walkers(),a=this.a,ang=a*.45,fall=this.ph==='fall',cheer=this.ph==='cheer'||this.won;
     ctx.drawImage(this.layer,0,0);
     // the crowd
-    for(const c of this.crowd){const bob=Math.sin(t*(cheer?9:2.5)+c.ph)*(cheer?5:1.5);ctx.fillStyle=c.c;ctx.strokeStyle='#243050';ctx.lineWidth=2;ctx.beginPath();ctx.arc(c.x,c.y+bob-12,11,0,7);ctx.fill();ctx.stroke();rr(c.x-12,c.y+bob-1,24,26,8);ctx.fill();ctx.stroke();
-      if(cheer){ctx.strokeStyle=c.c;ctx.lineWidth=4;ctx.beginPath();ctx.moveTo(c.x-12,c.y+bob+6);ctx.lineTo(c.x-20,c.y+bob-14);ctx.moveTo(c.x+12,c.y+bob+6);ctx.lineTo(c.x+20,c.y+bob-14);ctx.stroke();}}
+    const ck=HOST.kit('kit_tightrope',5);
+    this.crowd.forEach((c,i)=>{if(ck){if(i%2)return;const b2=Math.abs(Math.sin(t*(cheer?7:2)+c.ph))*(cheer?9:2);ks('kit_tightrope',5+((i>>1)%3),c.x,c.y+26-b2,60);return;}const bob=Math.sin(t*(cheer?9:2.5)+c.ph)*(cheer?5:1.5);ctx.fillStyle=c.c;ctx.strokeStyle='#243050';ctx.lineWidth=2;ctx.beginPath();ctx.arc(c.x,c.y+bob-12,11,0,7);ctx.fill();ctx.stroke();rr(c.x-12,c.y+bob-1,24,26,8);ctx.fill();ctx.stroke();
+      if(cheer){ctx.strokeStyle=c.c;ctx.lineWidth=4;ctx.beginPath();ctx.moveTo(c.x-12,c.y+bob+6);ctx.lineTo(c.x-20,c.y+bob-14);ctx.moveTo(c.x+12,c.y+bob+6);ctx.lineTo(c.x+20,c.y+bob-14);ctx.stroke();}});
     // towers
-    for(const [x,d] of [[TW_X0,-1],[TW_X1,1]]){ctx.fillStyle='#6b4a2b';ctx.strokeStyle='#243050';ctx.lineWidth=3;ctx.fillRect(x+d*18-5,TW_Y+10,10,TW_NET-TW_Y+30);ctx.strokeRect(x+d*18-5,TW_Y+10,10,TW_NET-TW_Y+30);
+    const tk=HOST.kit('kit_tightrope',0);
+    for(const [x,d] of [[TW_X0,-1],[TW_X1,1]]){if(tk){ks('kit_tightrope',0,x+d*24,TW_Y+179,330,{flip:d>0});continue;}ctx.fillStyle='#6b4a2b';ctx.strokeStyle='#243050';ctx.lineWidth=3;ctx.fillRect(x+d*18-5,TW_Y+10,10,TW_NET-TW_Y+30);ctx.strokeRect(x+d*18-5,TW_Y+10,10,TW_NET-TW_Y+30);
       rrect(x+(d<0?-76:-4),TW_Y+2,80,14,5,'#d8a469','#243050',3);ctx.fillStyle='#ffd23f';ctx.fillRect(x+d*40-2,TW_Y-92,4,92);ctx.fillStyle='#e5484d';ctx.beginPath();ctx.moveTo(x+d*40+2,TW_Y-92);ctx.lineTo(x+d*40+2+d*34+Math.sin(t*5)*3,TW_Y-80);ctx.lineTo(x+d*40+2,TW_Y-68);ctx.fill();}
     // the safety net
-    ctx.save();ctx.translate(W/2,TW_NET);const nw=(TW_X1-TW_X0)/2+40;ctx.fillStyle='rgba(120,200,255,.35)';ctx.strokeStyle='#243050';ctx.lineWidth=3;ctx.beginPath();ctx.ellipse(0,0,nw,34,0,0,7);ctx.fill();ctx.stroke();ctx.strokeStyle='rgba(255,255,255,.7)';ctx.lineWidth=1.5;for(let i=-9;i<=9;i++){ctx.beginPath();ctx.moveTo(i*nw/9,-34*Math.sqrt(Math.max(0,1-(i/9)*(i/9))));ctx.lineTo(i*nw/9,34*Math.sqrt(Math.max(0,1-(i/9)*(i/9))));ctx.stroke();}for(let j=-3;j<=3;j++){const yy=j*10,xx=nw*Math.sqrt(Math.max(0,1-(yy/34)*(yy/34)));ctx.beginPath();ctx.moveTo(-xx,yy);ctx.lineTo(xx,yy);ctx.stroke();}ctx.restore();
+    const nr=HOST.kit('kit_tightrope',1);
+    if(nr){const c=nr.c,nw2=(TW_X1-TW_X0)+150,nh=135;ctx.drawImage(nr.im,c[0],c[1],c[2],c[3]*.64,W/2-nw2/2,TW_NET-nh*.5,nw2,nh);}   // only the ring and the mesh, not the legs
+    else{ctx.save();ctx.translate(W/2,TW_NET);const nw=(TW_X1-TW_X0)/2+40;ctx.fillStyle='rgba(120,200,255,.35)';ctx.strokeStyle='#243050';ctx.lineWidth=3;ctx.beginPath();ctx.ellipse(0,0,nw,34,0,0,7);ctx.fill();ctx.stroke();ctx.strokeStyle='rgba(255,255,255,.7)';ctx.lineWidth=1.5;for(let i=-9;i<=9;i++){ctx.beginPath();ctx.moveTo(i*nw/9,-34*Math.sqrt(Math.max(0,1-(i/9)*(i/9))));ctx.lineTo(i*nw/9,34*Math.sqrt(Math.max(0,1-(i/9)*(i/9))));ctx.stroke();}for(let j=-3;j<=3;j++){const yy=j*10,xx=nw*Math.sqrt(Math.max(0,1-(yy/34)*(yy/34)));ctx.beginPath();ctx.moveTo(-xx,yy);ctx.lineTo(xx,yy);ctx.stroke();}ctx.restore();}
     txt('SAFETY NET',W/2,TW_NET+58,14,'#fff');
     // the rope, with a lantern for every checkpoint
     ctx.strokeStyle='#243050';ctx.lineWidth=9;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(TW_X0-20,TW_Y+1);ctx.lineTo(TW_X1+20,TW_Y+1);ctx.stroke();ctx.strokeStyle='#e8d6ae';ctx.lineWidth=5;ctx.beginPath();ctx.moveTo(TW_X0-20,TW_Y+1);ctx.lineTo(TW_X1+20,TW_Y+1);ctx.stroke();
-    for(let k=1;k<=3;k++){const px=lerp(TW_X0,TW_X1,this.dir>0?k/4:1-k/4),got=this.cp>=k;ctx.strokeStyle='#243050';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(px,TW_Y+4);ctx.lineTo(px,TW_Y+22);ctx.stroke();star(px,TW_Y+34,13,0,got?'#ffd23f':'#8896b8','#243050');}
+    for(let k=1;k<=3;k++){const px=lerp(TW_X0,TW_X1,this.dir>0?k/4:1-k/4),got=this.cp>=k;if(ks('kit_tightrope',got?3:4,px,TW_Y+30,56,{mid:true}))continue;ctx.strokeStyle='#243050';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(px,TW_Y+4);ctx.lineTo(px,TW_Y+22);ctx.stroke();star(px,TW_Y+34,13,0,got?'#ffd23f':'#8896b8','#243050');}
     // the helpers' ropes to the ends of the balancing pole
     const w0=wk[0],wx=w0?w0.x:this.ropeX(),hy=TW_Y-52+(fall?this.fallY()-TW_Y:0),L=96,end=[{x:wx-Math.cos(ang)*L,y:hy-Math.sin(ang)*L},{x:wx+Math.cos(ang)*L,y:hy+Math.sin(ang)*L}];
     for(const ro of [1,2]){const pad=TW_PAD[ro],e=end[ro-1],hold=players.some(p=>this.role(p)===ro&&p.in.act&&this.onPad(p,ro)),lean=(ro===1?-a:a);
@@ -89,12 +93,12 @@ const TightropeGame={id:'tightrope',name:'Tightrope Walker',color:'#e5484d',
     // wind
     const G=this.gust;if(G){const warn=G.ph==='warn';ctx.save();ctx.globalAlpha=warn?.9:.55;
       if(!warn){ctx.strokeStyle='#fff';ctx.lineWidth=4;ctx.lineCap='round';for(let i=0;i<9;i++){const yy=170+i*46,xx=((t*(900)*G.dir+i*210)%1400+1400)%1400-60;ctx.beginPath();ctx.moveTo(xx,yy);ctx.lineTo(xx+G.dir*90,yy+Math.sin(i)*6);ctx.stroke();}}
-      ctx.restore();if(warn){const bx=W/2,by=196+Math.sin(t*10)*4;rrect(bx-190,by-30,380,52,18,'#fff','#4dabf7',5);txt('WIND COMING! Walker: stop!',bx,by+8,24,'#243050','center','rgba(255,255,255,0)');ctx.fillStyle='#4dabf7';ctx.beginPath();const ax=G.dir>0?bx+210:bx-210;ctx.moveTo(ax+G.dir*34,by-4);ctx.lineTo(ax,by-26);ctx.lineTo(ax,by+18);ctx.closePath();ctx.fill();}}
+      ctx.restore();if(warn){const bx=W/2,by=166+Math.sin(t*10)*4;rrect(bx-190,by-30,380,52,18,'#fff','#4dabf7',5);txt('WIND COMING! Walker: stop!',bx,by+8,24,'#243050','center','rgba(255,255,255,0)');ctx.fillStyle='#4dabf7';ctx.beginPath();const ax=G.dir>0?bx+210:bx-210;ctx.moveTo(ax+G.dir*34,by-4);ctx.lineTo(ax,by-26);ctx.lineTo(ax,by+18);ctx.closePath();ctx.fill();}}
     // robots: the walkers on the rope (tilted a little), the helpers on the ground
     const dr=[];players.forEach(p=>{const ro=this.role(p);
       if(ro===0)dr.push({y:p.y+(fall?this.fallY()-TW_Y:0),f:()=>{const h=70,py=fall?this.fallY():TW_Y;
         // balancing pole in the hands
-        ctx.save();ctx.translate(p.x,py-h*.55);ctx.rotate(ang);ctx.strokeStyle='#243050';ctx.lineWidth=8;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(-L,0);ctx.lineTo(L,0);ctx.stroke();ctx.strokeStyle='#ffd23f';ctx.lineWidth=4;ctx.beginPath();ctx.moveTo(-L,0);ctx.lineTo(L,0);ctx.stroke();for(const d of [-1,1]){ctx.fillStyle=TW_C[d<0?1:2];ctx.beginPath();ctx.arc(d*L,0,8,0,7);ctx.fill();ctx.stroke();}ctx.restore();
+        ctx.save();ctx.translate(p.x,py-h*.55);ctx.rotate(ang);if(!ks('kit_tightrope',2,0,0,0,{w:2*L+22,mid:true})){ctx.strokeStyle='#243050';ctx.lineWidth=8;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(-L,0);ctx.lineTo(L,0);ctx.stroke();ctx.strokeStyle='#ffd23f';ctx.lineWidth=4;ctx.beginPath();ctx.moveTo(-L,0);ctx.lineTo(L,0);ctx.stroke();for(const d of [-1,1]){ctx.fillStyle=TW_C[d<0?1:2];ctx.beginPath();ctx.arc(d*L,0,8,0,7);ctx.fill();ctx.stroke();}}ctx.restore();
         ctx.save();ctx.translate(p.x,py);ctx.rotate(fall?Math.sin(this.fallT*14)*.5:a*.16);drawBot(p,0,0,h,fall?'fumble':(cheer?'cheer':(p.in.act&&this.ph==='walk'?'run':'catch')),p.face,{bob:Math.sin(t*10+p.i)*(p.in.act&&this.ph==='walk'?2:0),hat:'sunhat'});ctx.restore();
         drawTag(p,p.x,py-h-26,p.bot?CNAMES[p.i]+' bot':CNAMES[p.i],'WALKER');}});
       else dr.push({y:p.y,f:()=>{const h=64,pad=TW_PAD[ro],holding=p.in.act&&this.onPad(p,ro);drawBot(p,p.x,p.y,h,holding?'mash':(cheer?'cheer':(p.moving?'run':'idle')),ro===1?1:-1,{bob:Math.sin(t*10+p.i)*(p.moving?2.5:0),hat:'hardhat'});

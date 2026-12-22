@@ -8,7 +8,7 @@ import numpy as np
 from PIL import Image
 from scipy import ndimage as ndi
 R=os.path.dirname(os.path.dirname(os.path.abspath(__file__)));SRC=R+'/art_src/gemini';ART=R+'/art'
-LOBBY_IDS=['rainbow','dig','rocket','whale','snowman','taxi','dragon','carnival','puffling','climb','butterfly','fishing','hub','cops','skydive','jungle','mission','ambulance','fire']
+LOBBY_IDS=['rainbow','dig','rocket','whale','snowman','taxi','dragon','carnival','puffling','climb','butterfly','fishing','hub','cops','skydive','jungle','mission','ambulance','fire','linecrew','tightrope','pizza','moon']
 for i in LOBBY_IDS:
     f=SRC+'/lobby/'+i+'.jpg'
     if not os.path.exists(f):continue
@@ -24,8 +24,9 @@ for i in ['skydive_ground','skydive_landing']:
 KITS={'animals':('animals',5,2,10,'G',190),'dragon':('dragon',2,2,4,'M',400),'whale':('whale',2,2,4,'M',440),'pizza':('pizza',4,3,11,'M',210),'snowman':('snowman',4,3,12,'M',230),'moon':('moon',4,3,12,'M',230),
  'rocket':('rocket',4,3,12,'M',250),'taxi':('taxi',3,2,6,'M',230),'treasure':('treasure',4,2,8,'M',230),'ambulance':('ambulance',4,3,12,'M',210),'jungle':('jungle',4,3,12,'M',270),
  'carnival':('carnival',3,2,6,'M',300),'cops':('cops',4,2,8,'M',210),'mission':('mission',4,3,12,'M',230),
- 'skydive':('skydive',3,2,6,'M',330),'sky':('sky',4,2,8,'M',300)}
-HARSH={'moon':(6,9),'treasure':(5,),'mission':(2,)}   # cells with a glow
+ 'skydive':('skydive',3,2,6,'M',330),'sky':('sky',4,2,8,'M',300),
+ 'linecrew':('linecrew',4,3,12,'M',300),'tightrope':('tightrope',4,2,8,'M',340)}
+HARSH={'moon':(6,9),'treasure':(5,),'mission':(2,),'tightrope':(3,),'linecrew':(11,)}   # cells with a glow
 def alpha_of(a,key,hard=False):
     r,g,b=a[:,:,0],a[:,:,1],a[:,:,2]
     if key=='M':hi=np.minimum(r,b);M=np.where(hi>40,(hi-g)/np.maximum(hi,1),0);K=np.array([230,0,230.])

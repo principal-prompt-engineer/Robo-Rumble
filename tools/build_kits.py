@@ -8,14 +8,14 @@ import numpy as np
 from PIL import Image
 from scipy import ndimage as ndi
 R=os.path.dirname(os.path.dirname(os.path.abspath(__file__)));SRC=R+'/art_src/gemini';ART=R+'/art'
-LOBBY_IDS=['rainbow','dig','rocket','whale','snowman','taxi','dragon','carnival','puffling','climb','butterfly','fishing','hub','cops','skydive','jungle','mission','ambulance','fire','linecrew','tightrope','pizza','moon']
+LOBBY_IDS=['rainbow','dig','rocket','whale','snowman','taxi','dragon','carnival','puffling','climb','butterfly','fishing','hub','cops','skydive','jungle','mission','ambulance','fire','linecrew','tightrope','pizza','moon','delivery','sub','tower','garden','cats','bakery','ducks','bridge','space','treasure','boat','shape','sheep','crew']
 for i in LOBBY_IDS:
     f=SRC+'/lobby/'+i+'.jpg'
     if not os.path.exists(f):continue
     im=Image.open(f).convert('RGB');w,h=im.size;s=max(480/w,270/h);im=im.resize((max(480,round(w*s)),max(270,round(h*s))),Image.LANCZOS)
     l=(im.width-480)//2;t=(im.height-270)//2;im.crop((l,t,l+480,t+270)).save(ART+'/lvl_tt_'+i+'.jpg',quality=90)
 # wide pictures without a key colour: art_src/gemini/bg/<name>.jpg -> art/bg_<name>.jpg (1280x720)
-for i in ['skydive_ground','skydive_landing']:
+for i in ['skydive_ground','skydive_landing','sub_cave']:
     f=SRC+'/bg/'+i+'.jpg'
     if not os.path.exists(f):continue
     im=Image.open(f).convert('RGB');s_=max(1280/im.width,720/im.height);im=im.resize((max(1280,round(im.width*s_)),max(720,round(im.height*s_))),Image.LANCZOS)
@@ -25,8 +25,9 @@ KITS={'animals':('animals',5,2,10,'G',190),'dragon':('dragon',2,2,4,'M',400),'wh
  'rocket':('rocket',4,3,12,'M',250),'taxi':('taxi',3,2,6,'M',230),'treasure':('treasure',4,2,8,'M',230),'ambulance':('ambulance',4,3,12,'M',210),'jungle':('jungle',4,3,12,'M',270),
  'carnival':('carnival',3,2,6,'M',300),'cops':('cops',4,2,8,'M',210),'mission':('mission',4,3,12,'M',230),
  'skydive':('skydive',3,2,6,'M',330),'sky':('sky',4,2,8,'M',300),
- 'linecrew':('linecrew',4,3,12,'M',300),'tightrope':('tightrope',4,2,8,'M',340)}
-HARSH={'moon':(6,9),'treasure':(5,),'mission':(2,),'tightrope':(3,),'linecrew':(11,)}   # cells with a glow
+ 'linecrew':('linecrew',4,3,12,'M',300),'tightrope':('tightrope',4,2,8,'M',340),
+ 'sub':('sub',4,3,12,'M',300)}
+HARSH={'moon':(6,9),'treasure':(5,),'mission':(2,),'tightrope':(3,),'linecrew':(11,),'sub':(8,11)}   # cells with a glow
 def alpha_of(a,key,hard=False):
     r,g,b=a[:,:,0],a[:,:,1],a[:,:,2]
     if key=='M':hi=np.minimum(r,b);M=np.where(hi>40,(hi-g)/np.maximum(hi,1),0);K=np.array([230,0,230.])

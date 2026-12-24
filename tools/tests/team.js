@@ -4,7 +4,7 @@
 const h=require('./_harness')(process.argv[2]);const {ev,assert}=h;
 const N=ev('TT.GAMES.length'),names=ev('TT.GAMES.map(g=>g.name)');
 const grp=ev('TT.GAMES.map(g=>g.group)');
-assert(N===50&&grp.filter(x=>x==='team').length===36&&grp.filter(x=>x==='play').length===14,'thirty-six team games and fourteen playground games registered ('+names.join(', ')+')');
+assert(N===51&&grp.filter(x=>x==='team').length===37&&grp.filter(x=>x==='play').length===14,'thirty-seven team games and fourteen playground games registered ('+names.join(', ')+')');
 assert(ev('typeof TT')==='object'&&ev('typeof FireGame')==='undefined'&&ev('typeof newRoles')==='undefined'&&ev('typeof handOver')==='undefined'&&ev('typeof botKit')==='undefined','Team Time lives inside the namespace TT (its game objects and kit are not global)');
 for(const n of [3,4,6])for(let i=0;i<N;i++){
   ev('TT.test.start('+i+','+n+')');
@@ -73,8 +73,8 @@ for(let i=0;i<N;i++){
  ev('TT.test.start('+gi('jungle')+',3)');ev('(()=>{const g=TT.test.game,p=TT.test.players[0];p.falls=3;g.cp=1;g.spawn(p,0);})()');assert(ev('TT.test.players[0].x')>900&&ev('TT.test.players[0].y')<400,'Jungle Jump: after three falls in a row a helping hand lifts the robot ahead');
  // Skydive: a formation is only made when everybody is in place and holding
  ev('TT.test.start('+gi('skydive')+',3)');ev('(()=>{const g=TT.test.game;g.ph="form";const S=g.slots();TT.test.players.forEach((p,i)=>{p.x=S[i].x;p.y=S[i].y;p.in={mx:0,my:0,act:i>0,pressed:false};});g.hold=0;g.update(.5);})()');assert(ev('TT.test.game.hold')===0,'Skydive: no formation while one robot is not holding the button');
- let bad=[];for(const id of ['fishing','butterfly','climb','puffling','carnival','hub','cops','ambulance','skydive','mission','jungle','linecrew','tightrope','delivery'])for(const [n,hu,late] of [[3,3,0],[4,2,8],[6,3,5]]){let w=0;for(let k=0;k<2;k++)if(ev('TT.test.runMixed('+gi(id)+','+n+','+hu+',320,'+late+')').won)w++;if(w<2)bad.push(id+' '+n+'/'+hu+'/'+late+' '+w+'/2');}
- assert(bad.length===0,'the fourteen new games are won with children stand-ins plus helper robots, also when a child starts late '+bad.join(', '));}
+ let bad=[];for(const id of ['fishing','butterfly','climb','puffling','carnival','hub','cops','ambulance','skydive','mission','jungle','linecrew','tightrope','delivery','sub'])for(const [n,hu,late] of [[3,3,0],[4,2,8],[6,3,5]]){let w=0;for(let k=0;k<2;k++)if(ev('TT.test.runMixed('+gi(id)+','+n+','+hu+',320,'+late+')').won)w++;if(w<2)bad.push(id+' '+n+'/'+hu+'/'+late+' '+w+'/2');}
+ assert(bad.length===0,'the fifteen new games are won with children stand-ins plus helper robots, also when a child starts late '+bad.join(', '));}
 // v18: the ambulance patient, Storm Line Crew and Tightrope Walker
 {const gi=id=>ev("TT.GAMES.findIndex(g=>g.id==='"+id+"')");
  // Ambulance: the patient is wheeled out at the hospital (it used to stay hidden in the ambulance) and stays at the scene while being loaded
@@ -117,6 +117,32 @@ for(let i=0;i<N;i++){
  // a car bump makes a robot dizzy but it keeps its box
  r=ev('(()=>{'+setup+'const p=P[0],i=g.belt.findIndex(k=>k&&!k.big);const s=g.slotPos(i);p.x=s.x;p.y=s.y;press(p);const c=g.cars[0];p.inv=0;p.x=c.x;p.y=c.y;g.update(1/60);return {dizzy:p.stun>0,kept:!!p.item};})()');
  assert(r.dizzy&&r.kept,'Delivery Day: a car bump makes a robot dizzy for a moment, it keeps its box');
+}
+// v20: Submarine Explorers
+{const si=ev("TT.GAMES.findIndex(g=>g.id==='sub')");
+ const setup="TT.test.start("+si+",3);const g=TT.test.game,P=TT.test.players,S=g.sub;const clear=()=>P.forEach(q=>{q.in={mx:0,my:0,act:false,pressed:false};});clear();const rp=r=>P.find(p=>g.role(p)===r);const fish=(t,x,y)=>({t,x,y,y0:y,ph:0,shy:0,sulk:0,r:32,vy:0});";
+ // the bubble ring scares the fish and opens the seaweed ahead; it costs bubble power
+ let r=ev('(()=>{'+setup+'g.fish=[fish("puf",S.x+250,S.y)];const b=g.blocks[0];b.x=S.x+300;const e0=g.energy;rp(2).in={mx:0,my:0,act:false,pressed:true};g.update(1/60);return {shy:g.fish[0].shy>0,open:b.open>0,cost:e0-g.energy};})()');
+ assert(r.shy,'Submarine: the bubble ring makes the fish near the sub swim away shy');assert(r.open,'Submarine: the bubble ring blows open the seaweed ahead');assert(r.cost>.9,'Submarine: a bubble ring costs bubble power');
+ r=ev('(()=>{'+setup+'g.energy=.5;g.fish=[fish("puf",S.x+250,S.y)];rp(2).in={mx:0,my:0,act:false,pressed:true};g.update(1/60);return g.fish[0].shy>0||g.pulses.length>0;})()');
+ assert(r===false,'Submarine: without bubble power there is no ring yet');
+ // a pufferfish boings the sub backwards, a jellyfish switches the controls off for a moment, and nobody is hurt
+ r=ev('(()=>{'+setup+'g.blocks=[];g.fish=[fish("puf",S.x+40,S.y)];g.update(1/60);return {bump:g.bump>0,back:S.vx<0,sulk:g.fish[0].sulk>0};})()');
+ assert(r.bump&&r.back&&r.sulk,'Submarine: a pufferfish boings the sub backwards and then sulks (no second bump)');
+ r=ev('(()=>{'+setup+'g.blocks=[];g.fish=[fish("jel",S.x+40,S.y)];g.update(1/60);const t0=g.tingle>0,x0=S.x;rp(1).in={mx:1,my:0,act:false,pressed:false};for(let k=0;k<45;k++)g.update(1/60);return {t0,moved:S.x-x0};})()');
+ assert(r.t0&&r.moved<30,'Submarine: a jellyfish tingle switches the engine off for a moment');
+ // the seaweed blocks the tunnel until it is blown open
+ r=ev('(()=>{'+setup+'g.fish=[];const b=g.blocks[0];S.x=b.x-250;rp(1).in={mx:1,my:0,act:false,pressed:false};for(let k=0;k<60*4;k++){g.update(1/60);}const stopped=S.x<b.x-100;rp(2).in={mx:0,my:0,act:false,pressed:true};g.update(1/60);clear();rp(1).in={mx:1,my:0,act:false,pressed:false};for(let k=0;k<60*4;k++)g.update(1/60);return {stopped,passed:S.x>b.x+20};})()');
+ assert(r.stopped&&r.passed,'Submarine: seaweed stops the sub until the bubble ring blows it open, then it passes');
+ // soft walls: the sub stays inside the cave
+ r=ev('(()=>{'+setup+'g.fish=[];g.blocks=[];S.x=1200;rp(0).in={mx:0,my:-1,act:false,pressed:false};for(let k=0;k<60*5;k++)g.update(1/60);const up=S.y-g.ceilAt(S.x);rp(0).in={mx:0,my:1,act:false,pressed:false};for(let k=0;k<60*6;k++)g.update(1/60);return {up,down:g.floorAt(S.x)-S.y};})()');
+ assert(r.up>=30&&r.down>=30,'Submarine: the soft cave walls keep the sub inside the cave');
+ // the crew swaps seats on the way: roles rotate and over the whole cave every robot does every job
+ r=ev('(()=>{TT.test.start('+si+',3);const g=TT.test.game,P=TT.test.players,seen=P.map(()=>new Set());let swaps=0,last=g.nextSwap;for(let k=0;k<60*240&&!g.won;k++){TT.test.step(1/60);P.forEach((p,i)=>seen[i].add(g.role(p)));if(g.nextSwap!==last){swaps++;last=g.nextSwap;}}return {won:g.won,swaps,all:seen.every(x=>x.size===3)};})()');
+ assert(r.won&&r.swaps===2&&r.all,'Submarine: the crew swaps seats twice and every robot does every job, and the helpers win the cave');
+ // the treasure chest opens only when every job holds its button
+ r=ev('(()=>{'+setup+'g.fish=[];g.blocks=[];g.ph="final";S.x=10020;for(let k=0;k<60*4;k++){clear();rp(0).in.act=true;rp(1).in.act=true;g.update(1/60);}const partial=g.open;for(let k=0;k<60*4;k++){P.forEach(q=>q.in={mx:0,my:0,act:true,pressed:false});g.update(1/60);}return {partial,won:g.won};})()');
+ assert(r.partial<.05&&r.won,'Submarine: the treasure chest only opens when every job holds its button together');
 }
 // Shape Builders needs a child's own crew for some pieces: robots must wait politely, help the child's piece (all of them, never split) and never deadlock, also when the child arrives late
 const si=ev("TT.GAMES.findIndex(g=>g.id==='shape')");

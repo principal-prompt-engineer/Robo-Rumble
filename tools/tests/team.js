@@ -4,7 +4,7 @@
 const h=require('./_harness')(process.argv[2]);const {ev,assert}=h;
 const N=ev('TT.GAMES.length'),names=ev('TT.GAMES.map(g=>g.name)');
 const grp=ev('TT.GAMES.map(g=>g.group)');
-assert(N===51&&grp.filter(x=>x==='team').length===37&&grp.filter(x=>x==='play').length===14,'thirty-seven team games and fourteen playground games registered ('+names.join(', ')+')');
+assert(N===52&&grp.filter(x=>x==='team').length===38&&grp.filter(x=>x==='play').length===14,'thirty-seven team games and fourteen playground games registered ('+names.join(', ')+')');
 assert(ev('typeof TT')==='object'&&ev('typeof FireGame')==='undefined'&&ev('typeof newRoles')==='undefined'&&ev('typeof handOver')==='undefined'&&ev('typeof botKit')==='undefined','Team Time lives inside the namespace TT (its game objects and kit are not global)');
 for(const n of [3,4,6])for(let i=0;i<N;i++){
   ev('TT.test.start('+i+','+n+')');
@@ -73,7 +73,7 @@ for(let i=0;i<N;i++){
  ev('TT.test.start('+gi('jungle')+',3)');ev('(()=>{const g=TT.test.game,p=TT.test.players[0];p.falls=3;g.cp=1;g.spawn(p,0);})()');assert(ev('TT.test.players[0].x')>900&&ev('TT.test.players[0].y')<400,'Jungle Jump: after three falls in a row a helping hand lifts the robot ahead');
  // Skydive: a formation is only made when everybody is in place and holding
  ev('TT.test.start('+gi('skydive')+',3)');ev('(()=>{const g=TT.test.game;g.ph="form";const S=g.slots();TT.test.players.forEach((p,i)=>{p.x=S[i].x;p.y=S[i].y;p.in={mx:0,my:0,act:i>0,pressed:false};});g.hold=0;g.update(.5);})()');assert(ev('TT.test.game.hold')===0,'Skydive: no formation while one robot is not holding the button');
- let bad=[];for(const id of ['fishing','butterfly','climb','puffling','carnival','hub','cops','ambulance','skydive','mission','jungle','linecrew','tightrope','delivery','sub'])for(const [n,hu,late] of [[3,3,0],[4,2,8],[6,3,5]]){let w=0;for(let k=0;k<2;k++)if(ev('TT.test.runMixed('+gi(id)+','+n+','+hu+',320,'+late+')').won)w++;if(w<2)bad.push(id+' '+n+'/'+hu+'/'+late+' '+w+'/2');}
+ let bad=[];for(const id of ['fishing','butterfly','climb','puffling','carnival','hub','cops','ambulance','skydive','mission','jungle','linecrew','tightrope','delivery','sub','bunny'])for(const [n,hu,late] of [[3,3,0],[4,2,8],[6,3,5]]){let w=0;for(let k=0;k<2;k++)if(ev('TT.test.runMixed('+gi(id)+','+n+','+hu+',320,'+late+')').won)w++;if(w<2)bad.push(id+' '+n+'/'+hu+'/'+late+' '+w+'/2');}
  assert(bad.length===0,'the fifteen new games are won with children stand-ins plus helper robots, also when a child starts late '+bad.join(', '));}
 // v18: the ambulance patient, Storm Line Crew and Tightrope Walker
 {const gi=id=>ev("TT.GAMES.findIndex(g=>g.id==='"+id+"')");

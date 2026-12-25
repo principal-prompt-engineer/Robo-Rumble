@@ -341,3 +341,7 @@ Snowman layering, nose and a pause on the finished snowman; butterfly nets in ha
 **Art still missing:** playground games (lobby pictures); sprite kits for the older fully code-drawn games, Delivery Day; `kit_carnival` is built but no game file uses it; robot costumes.
 
 **Tests:** robo-jam 112, shell 150, team 324, browser test passed (51 games, 54 lobby pictures). Note: one unit-test run (of five) reported "tests failed" while its team.js line showed 324 ok; the failing line was cut off and four reruns passed, so a rare flaky test in robo-jam.js or shell.js is possible. If it shows again, capture the whole log (`node tools/build.js --test > log.txt`).
+
+## 31. Round 20: v22 (Bunny Climb)
+`bunny` (`tt/89l-bunny.js`, code-drawn), the 38th team game, requested for a 4-year-old. Fixed screen, five floors; each robot fetches two bunnies wearing its colour, then all stand on the top floor. One button: spring up on a spring (within 55 px), otherwise hop. Falling lands on the floor below and adds the player's dot to a see-through block over that gap, solid only for dotted players. To tune: `BN_GAP`, `BN_SPR`, speed 230, jump -500, spring -748.
+Tests: 112 / 150 / 328, browser test passed. Not played by people. Lobby picture is the game's thumb. `tools/build.ps1` has no key added for it.

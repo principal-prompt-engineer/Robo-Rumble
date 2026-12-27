@@ -1,5 +1,6 @@
 // Generic shell checks. Uses only the shell API (no game-specific rules), so it also runs against the empty template.
 const h=require('./_harness')(process.argv[2]);const {ev,step,key,tap,assert,sim,startPlay,store}=h;
+h.ev('autoChoose=false');
 
 step(5);
 ev('CFG.mode=Math.max(0,MODES.findIndex(m=>m.id==="bolt"))');   // Robo Rumble: a per-robot-stage game, so stage counts are predictable (Boot Camp picks a random game)

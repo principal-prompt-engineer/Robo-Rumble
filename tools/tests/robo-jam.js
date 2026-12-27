@@ -1,5 +1,6 @@
 // Game rules of Robo Rumble: the six minigames, Boot Camp playlist, buzzer input, series points.
 const h=require('./_harness')(process.argv[2]);const {ev,step,tap,key,assert,sim,startPlay}=h;
+h.ev('autoChoose=false');
 step(5);tap('Enter');
 const setup=(mode,extra)=>{ev('toLobby()');step(3);ev('CFG.mode='+mode+';CFG.series=1;CFG.ai=1;slots[1]=null;slots[2]=null;'+(extra||'')+';buildWorld(true)');startPlay();};
 const me='players.find(c=>c.human)';

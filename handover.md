@@ -345,3 +345,14 @@ Snowman layering, nose and a pause on the finished snowman; butterfly nets in ha
 ## 31. Round 20: v22 (Bunny Climb)
 `bunny` (`tt/89l-bunny.js`, code-drawn), the 38th team game, requested for a 4-year-old. Fixed screen, five floors; each robot fetches two bunnies wearing its colour, then all stand on the top floor. One button: spring up on a spring (within 55 px), otherwise hop. Falling lands on the floor below and adds the player's dot to a see-through block over that gap, solid only for dotted players. To tune: `BN_GAP`, `BN_SPR`, speed 230, jump -500, spring -748.
 Tests: 112 / 150 / 328, browser test passed. Not played by people. Lobby picture is the game's thumb. `tools/build.ps1` has no key added for it.
+
+## 32. Round 21: v23 (Moon Mission fixes)
+Moon walk: rocks, flag and lander now stand on the surface; two rocks sit on stone stacks and the robot in charge has a jetpack (hold button). Rocks collect on touch; the flag plants on landing by it with all four. Rescue boat: side-on code-drawn hull (replaces the top-down kit sprite), matching the side-view capsule. Tests 112 / 150 / 328. One earlier run failed `frog: CPU robots move and score` once and passed on rerun (likely the unrepeatable failure noted in v21).
+
+## 33. Round 22: v24 (from the updated game template)
+Game options lock (`55-options-lock.js`): the first ready player chooses (Up/Down, Left/Right, OK = done); later any ready player takes over with Up/Down. Cursors no longer walk up to the option rows. Battery icons with press/join labels and Settings > Controllers > Battery levels (`46-battery-test.js`, not tried on hardware). Full screen button (`86-fullscreen.js`). Shape + number on team game name tags. Lobby banner about levels in Team up (user's request). No settings style choice: default only.
+Not yet done from the list: battery icon in the play HUD (3), fuller controller readout (4), last key in F3 (5), drop-in (6), alignment / header / outside-border settings (9), shrink-to-fit text (10).
+Tests 112 / 150 / 328 and browser pass (tests set `autoChoose=false` or open the options directly); the lock itself has no dedicated test.
+
+## 34. Icons (v25)
+`icon-64.png` and `icon-192.png` (robot face cut from `art/logo.png`) sit beside the built HTML; links are in `src/index.html`. Upload all three to the same Pages folder in ONE commit. Build with `TZ=Australia/Hobart` for the stamp. Pages URL not known yet, so no `og:image`.

@@ -12,7 +12,7 @@ let bad=0;const ok=(c,m)=>{console.log((c?'ok  : ':'FAIL: ')+m);if(!c){bad++;pro
   // a mocked gamepad that tests can poke: window.__pad.buttons[i]/axes
   await ctxb.addInitScript(()=>{window.__pad={id:'Mock Pad',index:0,connected:true,mapping:'standard',axes:[0,0],buttons:Array.from({length:17},()=>({pressed:false,value:0}))};window.__padOn=false;navigator.getGamepads=()=>window.__padOn?[window.__pad]:[];});
   const p=await ctxb.newPage(),errs=[];p.on('pageerror',e=>errs.push(e.message));p.on('console',m=>{if(m.type()==='error')errs.push(m.text());});
-  await p.goto(file);await p.waitForTimeout(1500);
+  await p.goto(file);await p.waitForTimeout(1500);await p.evaluate(()=>{autoChoose=false;});
   const ev=(f,a)=>p.evaluate(f,a),st=()=>ev(()=>state);
   ok(await ev(()=>typeof TT==='object'&&TT.GAMES.length===52),'Team Time loaded: thirty-seven team games + fourteen playground games in one namespace');
   ok(await ev(()=>Object.keys(ART.img).filter(k=>k.startsWith('lvl_tt_')).length===55),'pictures for all 51 games, Surprise me! and the two playlists are embedded');
@@ -23,7 +23,7 @@ let bad=0;const ok=(c,m)=>{console.log((c?'ok  : ':'FAIL: ')+m);if(!c){bad++;pro
   ok(await ev(()=>lobbyRows().length>=7&&lobbyRows()[0].label==='Play style'),'the lobby has a Play style row above Game');
   await p.screenshot({path:out+'/01-lobby-compete.png'});
   // player 1 walks up to Play style and switches to Team up
-  const nUp=await ev(()=>lobbyRows().length);for(let i=0;i<nUp;i++)await p.keyboard.press('ArrowUp');
+  await ev(()=>{slots[0].ready=true;openOptions(slots[0]);});   // a ready player takes the game options
   await p.keyboard.press('ArrowRight');await p.waitForTimeout(500);
   ok(await ev(()=>CFG.style==='team'&&isTeam()&&curMode().id==='tt_teamall'),'Right on Play style switches to Team up (first entry: all team games)');
   ok(await ev(()=>lobbyRows().map(r=>r.label).join()==='Play style,Game,Computer players'),'Team up hides Length, Rounds, Screen, Map and CPU players and has a Computer players row');
@@ -39,6 +39,7 @@ let bad=0;const ok=(c,m)=>{console.log((c?'ok  : ':'FAIL: ')+m);if(!c){bad++;pro
     await p.keyboard.press('ArrowRight');await p.waitForTimeout(80);
   }
   ok(await ev(()=>curMode().id==='tt_teamall'),'Right presses on Game go round all team entries (the playlist first)');
+  await ev(()=>{closeOptions(true);slots[0].ready=false;});
   // every game: start from the lobby through the normal ready flow, check it runs, leave with Quit
   const names=await ev(()=>TEAM_MODES.map(m=>m.name));
   for(let g=0;g<NT;g++){

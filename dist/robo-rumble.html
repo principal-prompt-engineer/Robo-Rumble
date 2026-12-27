@@ -4,6 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
 <title>Robo Rumble</title>
+<link rel="icon" type="image/png" sizes="64x64" href="icon-64.png">
+<link rel="apple-touch-icon" sizes="192x192" href="icon-192.png">
 <style>
 html,body{margin:0;height:100%;background:#111;overflow:hidden;font-family:system-ui,sans-serif;touch-action:none;-webkit-user-select:none;user-select:none}
 canvas{display:block;width:100vw;height:100vh}
@@ -43,7 +45,7 @@ const EMBEDDED_ART={"bg_podium":"data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQAB
 
 // Maintenance: do not edit these two lines by hand. tools/build.js (or build.ps1) writes the real build time
 // into the built file; here they stay as the 'unknown' placeholder.
-const BUILD_STAMP='2026-12-25 12:00:17'; // BUILD_STAMP
+const BUILD_STAMP='2026-12-27 22:00:17'; // BUILD_STAMP
 const BUILD_VERSION=null; // BUILD_VERSION
 function buildLabel(){return BUILD_STAMP==='unknown'?'Build unknown (v'+BUILD_VERSION+')':'Build '+BUILD_STAMP;}
 
@@ -1745,7 +1747,7 @@ function drawBot(p,x,by,h,pose,face,o){
   if(o.hat==='sunhat'){ctx.save();ctx.translate(x,headY+h*.07);ctx.fillStyle='#ffe28a';ctx.strokeStyle='#334';ctx.lineWidth=2.5;ctx.beginPath();ctx.ellipse(0,0,h*.4,h*.09,0,0,7);ctx.fill();ctx.stroke();ctx.beginPath();ctx.ellipse(0,-h*.05,h*.2,h*.12,0,Math.PI,0);ctx.fill();ctx.stroke();ctx.fillStyle=p.color;ctx.fillRect(-h*.2,-h*.06,h*.4,h*.05);ctx.restore();}
 }
 /* name flag + role tag above a player */
-function drawTag(p,x,y,label,sub){ctx.save();ctx.font='900 15px '+FONT;const w=Math.max(46,ctx.measureText(label).width+22);rrect(x-w/2,y-18,w,24,12,p.color,'rgba(18,24,52,.9)',2.5);txt(label,x,y,15,'#fff');if(sub)txt(sub,x,y+19,12,'#fff');ctx.restore();}
+function drawTag(p,x,y,label,sub){const n=p.slot!=null?p.slot:p.i;label='●■▲◆★⬢✚●'[n%8]+(n+1)+' '+label;ctx.save();ctx.font='900 15px '+FONT;const w=Math.max(46,ctx.measureText(label).width+22);rrect(x-w/2,y-18,w,24,12,p.color,'rgba(18,24,52,.9)',2.5);txt(label,x,y,15,'#fff');if(sub)txt(sub,x,y+19,12,'#fff');ctx.restore();}
 function drawBucket(x,y,s,full,t){ctx.save();ctx.translate(x,y);ctx.fillStyle='#8a97ad';ctx.strokeStyle='#2a3350';ctx.lineWidth=2.5;ctx.beginPath();ctx.moveTo(-11*s,-8*s);ctx.lineTo(11*s,-8*s);ctx.lineTo(8*s,9*s);ctx.lineTo(-8*s,9*s);ctx.closePath();ctx.fill();ctx.stroke();ctx.strokeStyle='#5d6a85';ctx.beginPath();ctx.arc(0,-8*s,11*s,Math.PI,0);ctx.stroke();
   if(full){ctx.fillStyle='#38b6ff';ctx.beginPath();ctx.ellipse(0,-8*s+Math.sin((t||0)*6)*.8,10*s,3.2*s,0,0,7);ctx.fill();ctx.fillStyle='rgba(255,255,255,.7)';ctx.beginPath();ctx.ellipse(-3*s,-8.5*s,3*s,1*s,0,0,7);ctx.fill();}ctx.restore();}
 
@@ -5151,9 +5153,9 @@ const SkydiveGame={id:'skydive',name:'Skydive Formations',color:'#38bdf8',
 /* ===== MOON MISSION =====  A whole space trip in eight steps: launch, fly to the Moon, land the lander, explore and collect moon rocks, blast off and dock, re-entry, parachute, and the rescue boat at the splashdown.
    Every step has ONE robot in charge, and the steps are shared out so that everybody gets the same amount of time in control (the robot with the fewest turns goes next). The others are the crew:
    from time to time a CREW CHECK bounces over a crew robot, who must press the button to say "all OK". A step is finished when its task is done and the crew has answered. Nothing is ever lost: a hard landing just bounces. */
-const MM_P=[{id:'launch',t:'LAUNCH!',h:'HOLD the button to fire the engines'},{id:'cruise',t:'FLY TO THE MOON',h:'steer the rocket to stay inside the glowing path'},{id:'land',t:'LAND THE LANDER',h:'stick: steer · HOLD the button: engine · land softly on the pad'},{id:'walk',t:'MOON WALK',h:'collect the glowing moon rocks (press), then plant the flag'},
+const MM_P=[{id:'launch',t:'LAUNCH!',h:'HOLD the button to fire the engines'},{id:'cruise',t:'FLY TO THE MOON',h:'steer the rocket to stay inside the glowing path'},{id:'land',t:'LAND THE LANDER',h:'stick: steer · HOLD the button: engine · land softly on the pad'},{id:'walk',t:'MOON WALK',h:'HOLD to fly your jetpack. Grab 4 rocks, then land by the flag'},
   {id:'lift',t:'BLAST OFF THE MOON',h:'HOLD the button to rise, steer to line up with the ship, then dock'},{id:'reentry',t:'RE-ENTRY',h:'press when the marker is in the green zone'},{id:'chute',t:'PARACHUTE!',h:'press when the capsule is in the green band'},{id:'boat',t:'RESCUE BOAT',h:'drive the boat to the capsule'}];
-const MM_ROCKS=[[420,560],[760,500],[300,420],[900,600]],MM_FLAG={x:1040,y:460},MM_LANDER={x:200,y:520};
+const MM_ROCKS=[[420,636],[760,450],[320,450],[900,636]],MM_FLAG={x:1040,y:650},MM_LANDER={x:1185,y:590};
 const MissionGame={id:'mission',name:'Moon Mission',color:'#6366f1',
   blurb:'A whole trip to the Moon and back! Launch, fly, land, walk on the Moon, take off again, re-enter, parachute down and drive the rescue boat. The jobs are shared out so everybody gets the same time in charge.',
   init(){this.t=0;this.won=false;this.winT=0;this.stars=Array.from({length:90},()=>({x:rnd(0,W),y:rnd(0,H),s:rnd(.5,2)}));this.turns=players.map(()=>0);this.owners=[];let prev=-1;
@@ -5165,7 +5167,7 @@ const MissionGame={id:'mission',name:'Moon Mission',color:'#6366f1',
     this.pg={launch:{pow:0,lift:0},cruise:{prog:0,x:640,off:0},land:{x:640,y:140,vx:0,vy:0,b:0,ok:false},walk:{got:0,flag:false,rocks:MM_ROCKS.map(()=>true)},lift:{x:640,y:620,vy:0,b:0},reentry:{miss:0},chute:{alt:1,open:false},boat:{}}[id];
     if(id==='boat')this.pg.cap={x:rnd(760,1100),y:rnd(250,520)};
     players.forEach((p,k)=>{p.item=null;p.say=null;p.vx=p.vy=0;p.stun=0;p.x=140+k*90;p.y=650;});
-    const o=this.owner();if(id==='walk'){o.x=MM_LANDER.x+90;o.y=MM_LANDER.y+60;}if(id==='boat'){o.x=300;o.y=420;}},
+    const o=this.owner();if(id==='walk'){o.x=640;o.y=650;o.vy=0;}if(id==='boat'){o.x=300;o.y=420;}},
   crew(){return players.filter((_,k)=>k!==this.owners[this.i]);},
   update(dt){this.t+=dt;pgTick(dt);for(const s of this.stars){s.y+=dt*s.s*30*(MM_P[clamp(this.i,0,7)].id==='cruise'?6:1);if(s.y>H)s.y=0;}
     if(this.won){for(const p of players)pgQuiet(p);winTick(this,dt);return;}
@@ -5179,7 +5181,10 @@ const MissionGame={id:'mission',name:'Moon Mission',color:'#6366f1',
       else if(id==='cruise'){g.x=clamp(g.x+owned.mx*260*dt,300,980);g.off+=dt;const c=640+Math.sin(g.off*.7)*240,inn=Math.abs(g.x-c)<120;g.prog=Math.min(1,g.prog+dt/(inn?8:26));if(g.prog>=1)this.goalDone=true;}
       else if(id==='land'){g.vy+=60*dt;if(act)g.vy-=150*dt;g.vx=lerp(g.vx,owned.mx*120,1-Math.exp(-4*dt));g.x=clamp(g.x+g.vx*dt,120,1160);g.y+=g.vy*dt;if(g.y<80){g.y=80;g.vy=Math.max(0,g.vy);}
         if(g.y>=600){const soft=Math.abs(g.vy)<95+g.b*20,onpad=Math.abs(g.x-640)<(90+g.b*25);if(soft&&onpad){this.goalDone=true;g.y=600;g.vy=0;sfx('good');}else{g.b++;g.y=520;g.vy=-110;sfx('oops');this.msg=onpad?'Bounce! A little slower next time':'Bounce! Aim for the pad';this.mt=1.6;}}}
-      else if(id==='walk'){pgMove(o,dt,235);if(pr){const r=g.rocks.findIndex((on,k)=>on&&dist(o.x,o.y,MM_ROCKS[k][0],MM_ROCKS[k][1])<80);if(r>=0){g.rocks[r]=false;g.got++;sfx('pick');burst(MM_ROCKS[r][0],MM_ROCKS[r][1],12,{col:'#cfe0ff',speed:110,add:true});}else if(g.got>=4&&dist(o.x,o.y,MM_FLAG.x,MM_FLAG.y)<100){g.flag=true;this.goalDone=true;sfx('bloom');confetti(MM_FLAG.x,MM_FLAG.y-40,20);}else say(o,'arrow',1);}}
+      else if(id==='walk'){const mx=owned.mx;o.x=clamp(o.x+mx*235*dt,40,1240);o.moving=Math.abs(mx)>.2;if(o.moving)o.face=mx<0?-1:1;
+        o.jet=!!owned.act;o.vy=clamp((o.vy||0)+(o.jet?-900:420)*dt,-260,260);o.y+=o.vy*dt;if(o.y>=650){o.y=650;o.vy=0;}if(o.y<300){o.y=300;o.vy=0;}
+        g.rocks.forEach((on,r)=>{if(on&&dist(o.x,o.y-30,MM_ROCKS[r][0],MM_ROCKS[r][1])<60){g.rocks[r]=false;g.got++;sfx('pick');burst(MM_ROCKS[r][0],MM_ROCKS[r][1],12,{col:'#cfe0ff',speed:110,add:true});}});
+        if(!g.flag&&g.got>=4&&o.y>=650&&Math.abs(o.x-MM_FLAG.x)<70){g.flag=true;this.goalDone=true;sfx('bloom');confetti(MM_FLAG.x,MM_FLAG.y-40,20);}}
       else if(id==='lift'){g.vy=lerp(g.vy,act?-95:45,1-Math.exp(-2.5*dt));g.x=clamp(g.x+owned.mx*190*dt,160,1120);g.y=clamp(g.y+g.vy*dt,150,620);
         if(g.y<=200){if(Math.abs(g.x-640)<55){this.goalDone=true;sfx('good');}else{g.y=330;g.vy=60;g.b++;this.msg='Line up with the ship, then rise';this.mt=1.6;sfx('oops');}}}
       else if(id==='reentry'){const zone=.3+Math.min(.4,g.miss*.08),m=.5+.5*Math.sin(this.t*1.5);if(pr){if(Math.abs(m-.5)<zone/2){this.goalDone=true;sfx('good');}else{g.miss++;sfx('oops');this.msg='So close! The green zone got bigger';this.mt=1.6;}}}
@@ -5197,7 +5202,7 @@ const MissionGame={id:'mission',name:'Moon Mission',color:'#6366f1',
     if(id==='launch'){I.act=true;}
     else if(id==='cruise'){const c=640+Math.sin(g.off*.7)*240;I.mx=clamp((c-g.x)/60,-1,1);}
     else if(id==='land'){const tx=640;I.mx=clamp((tx-g.x)/90-g.vx/200,-1,1);I.act=g.vy>(g.y>380?55:90)||g.y>520&&g.vy>35;}
-    else if(id==='walk'){const r=g.rocks.findIndex(on=>on);if(r>=0){const q=MM_ROCKS[r];if(K.goto(q[0],q[1]+20,12)||dist(p.x,p.y,q[0],q[1])<70)K.press(.5);}else if(K.goto(MM_FLAG.x-40,MM_FLAG.y+20,12)||dist(p.x,p.y,MM_FLAG.x,MM_FLAG.y)<90)K.press(.5);}
+    else if(id==='walk'){const r=g.rocks.findIndex(on=>on),q=r>=0?MM_ROCKS[r]:[MM_FLAG.x,650],dx=q[0]-p.x;K.I.mx=Math.abs(dx)>10?Math.sign(dx):0;K.I.act=q[1]<600&&Math.abs(dx)<140&&p.y-30>q[1];}
     else if(id==='lift'){I.mx=clamp((640-g.x)/50,-1,1);I.act=Math.abs(g.x-640)<45||g.y>560;}
     else if(id==='reentry'){const m=.5+.5*Math.sin(this.t*1.5),zone=.3+Math.min(.4,g.miss*.08);if(Math.abs(m-.5)<zone*.3)K.press(.6);}
     else if(id==='chute'){if(g.alt<=.58)K.press(.6);}
@@ -5216,7 +5221,7 @@ const MissionGame={id:'mission',name:'Moon Mission',color:'#6366f1',
     else if(id==='cruise'){const c=640+Math.sin(g.off*.7)*240;ctx.fillStyle='rgba(120,255,160,.2)';ctx.fillRect(c-120,100,240,600);ctx.strokeStyle='rgba(120,255,160,.7)';ctx.lineWidth=4;ctx.setLineDash([14,12]);ctx.beginPath();ctx.moveTo(c-120,100);ctx.lineTo(c-120,700);ctx.moveTo(c+120,100);ctx.lineTo(c+120,700);ctx.stroke();ctx.setLineDash([]);this.rocket(g.x,560,1.2,.6);kdBar(W/2-150,150,300,22,g.prog,'#7ee081');}
     else if(id==='land'){ctx.fillStyle='#ffd23f';ctx.fillRect(640-(90+g.b*25),612,(90+g.b*25)*2,8);if(ks('kit_mission',1,g.x,g.y+44,0,{w:96})){if(this.pg.vy<0||o.in.act){ctx.fillStyle='#ffb347';ctx.beginPath();ctx.moveTo(g.x-12,g.y+40);ctx.lineTo(g.x,g.y+74+Math.random()*18);ctx.lineTo(g.x+12,g.y+40);ctx.fill();}}else{ctx.save();ctx.translate(g.x,g.y);ctx.strokeStyle='#243050';ctx.lineWidth=3.5;ctx.fillStyle='#e8eef7';ctx.beginPath();ctx.moveTo(-34,-10);ctx.lineTo(34,-10);ctx.lineTo(24,30);ctx.lineTo(-24,30);ctx.closePath();ctx.fill();ctx.stroke();ctx.fillStyle='#ffd23f';ctx.fillRect(-30,-30,60,22);ctx.strokeRect(-30,-30,60,22);ctx.fillStyle='#4dabf7';ctx.beginPath();ctx.arc(0,-19,8,0,7);ctx.fill();ctx.strokeStyle='#243050';for(const d of [-1,1]){ctx.beginPath();ctx.moveTo(d*24,30);ctx.lineTo(d*44,56);ctx.stroke();}if(this.pg.vy<0||o.in.act){ctx.fillStyle='#ffb347';ctx.beginPath();ctx.moveTo(-14,30);ctx.lineTo(0,70+Math.random()*20);ctx.lineTo(14,30);ctx.fill();}ctx.restore();}
       txt('speed '+Math.round(Math.abs(g.vy))+(Math.abs(g.vy)<95+g.b*20?'  OK':'  slow down'),W/2,160,22,Math.abs(g.vy)<95+g.b*20?'#7ee081':'#ffd0a0','center');}
-    else if(id==='walk'){if(!ks('kit_mission',1,MM_LANDER.x,MM_LANDER.y+52,0,{w:118}))this.rocket(MM_LANDER.x,MM_LANDER.y+10,.7,0);g.rocks.forEach((on,k)=>{if(on){glow(MM_ROCKS[k][0],MM_ROCKS[k][1],34,'#cfe0ff',.6+.2*Math.sin(t*5+k));if(!ks('kit_mission',2,MM_ROCKS[k][0],MM_ROCKS[k][1],0,{w:46,mid:true})){ctx.fillStyle='#dfe8ff';ctx.strokeStyle='#243050';ctx.lineWidth=3;ctx.beginPath();ctx.ellipse(MM_ROCKS[k][0],MM_ROCKS[k][1],18,13,0,0,7);ctx.fill();ctx.stroke();}}});
+    else if(id==='walk'){if(!ks('kit_mission',1,MM_LANDER.x,MM_LANDER.y+52,0,{w:118}))this.rocket(MM_LANDER.x,MM_LANDER.y+10,.7,0);MM_ROCKS.forEach(([x,y])=>{if(y<600){ctx.fillStyle='#8c92a6';for(let v=y+16;v<650;v+=34){rr(x-26,v,52,36,12);ctx.fill();}}});g.rocks.forEach((on,k)=>{if(on){glow(MM_ROCKS[k][0],MM_ROCKS[k][1],34,'#cfe0ff',.6+.2*Math.sin(t*5+k));if(!ks('kit_mission',2,MM_ROCKS[k][0],MM_ROCKS[k][1],0,{w:46,mid:true})){ctx.fillStyle='#dfe8ff';ctx.strokeStyle='#243050';ctx.lineWidth=3;ctx.beginPath();ctx.ellipse(MM_ROCKS[k][0],MM_ROCKS[k][1],18,13,0,0,7);ctx.fill();ctx.stroke();}}});
       ctx.strokeStyle='#e8eef7';ctx.lineWidth=5;ctx.beginPath();ctx.moveTo(MM_FLAG.x,MM_FLAG.y+10);ctx.lineTo(MM_FLAG.x,MM_FLAG.y-70);ctx.stroke();if(g.flag&&ks('kit_mission',3,MM_FLAG.x+30,MM_FLAG.y+14,104)){}else if(g.flag){ctx.fillStyle='#ff5c8a';ctx.beginPath();ctx.moveTo(MM_FLAG.x,MM_FLAG.y-70);ctx.lineTo(MM_FLAG.x+54,MM_FLAG.y-54);ctx.lineTo(MM_FLAG.x,MM_FLAG.y-38);ctx.fill();}else if(g.got>=4){glow(MM_FLAG.x,MM_FLAG.y,50,'#ffd23f',.5);txt('plant the flag here!',MM_FLAG.x,MM_FLAG.y+44,16,'#fff');}txt('rocks '+g.got+'/4',W/2,160,24,'#fff','center');}
     else if(id==='lift'){ctx.fillStyle='#e8eef7';ctx.strokeStyle='#243050';ctx.lineWidth=3.5;if(ks('kit_mission',7,640,160,0,{w:200}))txt('SHIP',640,196,18,'#fff','center');else{rrect(560,90,160,60,16,'#e8eef7','#243050',3.5);ctx.fillStyle='#4dabf7';ctx.fillRect(630,150,20,24);txt('SHIP',640,128,20,'#243050','center');}{const burn=o.in.act,alt=620-g.y;
       // Earth in the sky, the descent stage left behind, dust blown off the ground
@@ -5234,13 +5239,13 @@ const MissionGame={id:'mission',name:'Moon Mission',color:'#6366f1',
     else if(id==='chute'){const ay=640-g.alt*480,open=g.open||this.goalDone;if(ks('kit_mission',open?5:4,640,ay+(open?64:42),open?210:92)){}else{ctx.save();ctx.translate(640,ay);if(g.open||this.goalDone){ctx.fillStyle='#ff9f43';ctx.strokeStyle='#243050';ctx.lineWidth=4;ctx.beginPath();ctx.arc(0,-90,90,Math.PI,0);ctx.fill();ctx.stroke();ctx.beginPath();ctx.moveTo(-90,-90);ctx.lineTo(-16,-10);ctx.moveTo(90,-90);ctx.lineTo(16,-10);ctx.stroke();}ctx.strokeStyle='#243050';ctx.lineWidth=4;ctx.fillStyle='#f4f7ff';ctx.beginPath();ctx.moveTo(-26,40);ctx.lineTo(26,40);ctx.lineTo(18,-10);ctx.lineTo(-18,-10);ctx.closePath();ctx.fill();ctx.stroke();ctx.restore();}
       rrect(1060,140,60,500,12,'rgba(14,22,48,.7)','#fff',3);rrect(1062,640-.62*480-0,56,(.62-.3)*480,8,'#40d96b');ctx.fillStyle='#ffd23f';ctx.fillRect(1052,ay-4,76,8);txt('PARACHUTE',1090,126,14,'#fff','center');}
     else if(id==='boat'){const C=g.cap;if(ks('kit_mission',4,C.x,C.y+34+Math.sin(t*2)*4,76)){}else{ctx.save();ctx.translate(C.x,C.y+Math.sin(t*2)*4);ctx.fillStyle='#ff9f43';ctx.strokeStyle='#243050';ctx.lineWidth=3.5;ctx.beginPath();ctx.moveTo(-26,10);ctx.lineTo(26,10);ctx.lineTo(18,-34);ctx.lineTo(-18,-34);ctx.closePath();ctx.fill();ctx.stroke();ctx.fillStyle='#ffd0a0';ctx.beginPath();ctx.arc(0,-46,12,0,7);ctx.fill();ctx.stroke();ctx.restore();}glow(C.x,C.y,60,'#fff',.35+.2*Math.sin(t*5));txt('!',C.x+40,C.y-30,34,'#ff4d4d');
-      if(!ks('kit_mission',6,o.x,o.y,118,{mid:true,rot:(o.face<0?-1:1)*Math.PI/2})){ctx.save();ctx.translate(o.x,o.y);ctx.fillStyle='#fff';ctx.strokeStyle='#243050';ctx.lineWidth=3.5;ctx.beginPath();ctx.moveTo(-44,-4);ctx.lineTo(44,-4);ctx.lineTo(30,22);ctx.lineTo(-30,22);ctx.closePath();ctx.fill();ctx.stroke();ctx.fillStyle='#ff5c5c';ctx.fillRect(-44,-8,88,8);ctx.restore();}}
+      }
     // the crew sits at the bottom; the robot in charge is shown big, in charge of the controls
     const L=players.map((p,k)=>({p,k}));
     if(!this.won){for(const {p,k} of L){if(k===this.owners[this.i]&&['walk','boat'].includes(id))continue;const own=k===this.owners[this.i];drawBot(p,p.x,p.y,own?74:60,own?'power':'idle',1,{bob:own?Math.sin(t*8)*2:0});drawTag(p,p.x,p.y-(own?96:80),p.bot?CNAMES[p.i]+' bot':CNAMES[p.i],own?'IN CHARGE':'CREW');
         if(this.cc&&this.cc.who===p.i){const yy=p.y-126+Math.abs(Math.sin(t*7))*-14;ctx.fillStyle='#ffd23f';ctx.strokeStyle='#243050';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(p.x,yy+18);ctx.lineTo(p.x-15,yy-6);ctx.lineTo(p.x+15,yy-6);ctx.closePath();ctx.fill();ctx.stroke();txt('press!',p.x,yy-14,16,'#fff','center');}
         else if(!own&&this.said.has(p.i))txt('OK',p.x,p.y-112,16,'#7ee081','center');}
-      if(['walk','boat'].includes(id)){drawBot(o,o.x,o.y,70,o.moving?'run':'idle',o.face,{});drawTag(o,o.x,o.y-96,CNAMES[o.i],'IN CHARGE');}}
+      if(['walk','boat'].includes(id)){if(id==='walk'){ctx.fillStyle='#c9d2e3';rr(o.x-o.face*24-9,o.y-52,18,32,7);ctx.fill();if(o.jet)glow(o.x-o.face*24,o.y-10,22+Math.sin(this.t*40)*6,'#ffb347',.9);}drawBot(o,o.x,o.y,70,o.moving?'run':'idle',o.face,{});if(id==='boat'){ctx.save();ctx.translate(o.x,o.y);ctx.scale(o.face<0?-1:1,1);ctx.fillStyle='#fff';ctx.strokeStyle='#243050';ctx.lineWidth=3.5;ctx.beginPath();ctx.moveTo(-58,-22);ctx.lineTo(72,-22);ctx.lineTo(44,14);ctx.lineTo(-46,14);ctx.closePath();ctx.fill();ctx.stroke();ctx.fillStyle='#4dabf7';ctx.fillRect(-52,-12,108,9);ctx.restore();}drawTag(o,o.x,o.y-96,CNAMES[o.i],'IN CHARGE');}}
     fxDraw();ctx.restore();
     if(!this.won){const ow=this.owner();kdBanner(MM_P[this.i].t+' - '+CNAMES[ow.i]+' is in charge','#6366f1',720,W/2,84);txt(this.mt>0?this.msg:MM_P[this.i].h,W/2,206,20,this.mt>0?'#ffe9a0':'#fff','center');if(this.goalDone&&this.crew().some(p=>!this.said.has(p.i)))txt('Crew: answer the check!',W/2,236,20,'#ffd23f','center');}
     pgHud('MISSION',8,Math.max(0,this.i),()=>'#6366f1');tipBar(this,'Whoever is in charge uses the controls for their step · crew robots: press when the arrow bounces over you · the steps are shared out evenly',24);
@@ -6422,6 +6427,65 @@ const set={open:false,cat:0,focus:'cat',cur:0,scroll:0,by:'',confirm:null,confir
 const hits=[];
 const LETTERS='ABCDEFGHIJKLMNOPQRSTUVWXYZ✓'.split('');
 let lobbyMsg='',lobbyMsgT=0;
+/* Battery through WebHID (experimental). Permission is asked once; allowed controllers are then read automatically. */
+const battery={msg:'',devs:new Map()};   // HIDDevice -> {level, at}
+function hidStandard(dev,id,view){   // any device that declares a battery usage in its report descriptor
+  const walk=cs=>{for(const c of cs||[]){
+    for(const r of c.inputReports||[]){if(r.reportId!==id)continue;let bit=0;
+      for(const it of r.items||[]){const k=(it.usages||[]).findIndex(x=>x===0x00060020||x===0x00850065);
+        if(k>=0){let v=0,s=bit+k*it.reportSize;for(let b=0;b<it.reportSize&&(s+b)>>3<view.byteLength;b++)v|=((view.getUint8((s+b)>>3)>>((s+b)&7))&1)<<b;
+          return Math.min(100,Math.round(v/(it.logicalMaximum||100)*100))+'%';}
+        bit+=it.reportSize*it.reportCount;}}
+    const x=walk(c.children);if(x)return x;}return null;};
+  return walk(dev.collections);
+}
+function decodeBattery(dev,id,view){
+  const std=hidStandard(dev,id,view);if(std)return std;
+  const at=i=>i>=0&&i<view.byteLength?view.getUint8(i):null,v=dev.vendorId,p=dev.productId;
+  if(v===0x054c){
+    const ds=p===0x0ce6||p===0x0df2,big=view.byteLength>40;
+    const b=at(ds?(id===0x31?53:id===1&&big?52:-1):(id===0x11?31:id===1&&big?29:-1));
+    if(b!=null)return 'about '+Math.min(100,(b&15)*10+5)+'%';
+  }
+  if(v===0x057e&&(id===0x30||id===0x21)){   // the pad only sends five levels, so show words rather than a false percentage
+    const b=at(1);if(b!=null)return ['Empty','Very low','Low (about 50%)','Good','Full'][Math.min(4,b>>5)].replace('Low (about 50%)','Medium (about 50%)')+((b&16)?', charging':'');
+  }
+  return null;
+}
+function askBattery(d){
+  if(d.vendorId===0x054c)d.receiveFeatureReport(d.productId===0x0ce6||d.productId===0x0df2?5:2).catch(()=>{});
+  if(d.vendorId===0x057e)d.sendReport(1,new Uint8Array([0,0,1,64,64,0,1,64,64,2])).catch(()=>{});
+}
+async function watchHid(d){
+  if(battery.devs.has(d))return;
+  const s={level:'',at:0};battery.devs.set(d,s);
+  try{if(!d.opened)await d.open();}catch(e){s.level='cannot open';return;}
+  d.oninputreport=e=>{const t=performance.now();if(t-s.at<1000)return;const r=decodeBattery(d,e.reportId,e.data);if(r){s.level=r;s.at=t;}};
+  askBattery(d);
+}
+const isPadHid=d=>(d.collections||[]).some(c=>c.usagePage===1&&(c.usage===4||c.usage===5));
+if(typeof navigator!=='undefined'&&navigator.hid){
+  navigator.hid.getDevices().then(l=>l.filter(isPadHid).forEach(watchHid));
+  navigator.hid.addEventListener('connect',e=>{if(isPadHid(e.device))watchHid(e.device);});
+  navigator.hid.addEventListener('disconnect',e=>battery.devs.delete(e.device));
+  setInterval(()=>battery.devs.forEach((s,d)=>askBattery(d)),60000);
+}
+function padBattery(p){   // match by vendor and product; identical models are matched in order
+  const m=/Vendor: *([0-9a-f]{4}) *Product: *([0-9a-f]{4})/i.exec(p.id)||/^([0-9a-f]{1,4})-([0-9a-f]{1,4})-/i.exec(p.id);
+  if(!m)return '';
+  const same=d=>d.vendorId===parseInt(m[1],16)&&d.productId===parseInt(m[2],16);
+  const list=[...battery.devs].filter(([d])=>same(d));
+  const n=pads().filter(q=>q.index<p.index&&q.id===p.id).length;
+  return list[n]?list[n][1].level:'';
+}
+async function testBattery(){
+  if(!navigator.hid){battery.msg='This browser has no WebHID. Try Chrome or Edge on a computer.';return;}
+  try{
+    const l=await navigator.hid.requestDevice({filters:[{usagePage:1,usage:4},{usagePage:1,usage:5}]});
+    battery.msg=l.length?'':'No controller chosen.';l.forEach(watchHid);
+  }catch(e){battery.msg='Could not read the device: '+e.message;}
+}
+const levelOf=s=>{const m=/(\d+)%/.exec(s||'');if(m)return +m[1]/100;const w={Full:1,Good:.75,'Very low':.25,Empty:0}[String(s).split(',')[0]];return w==null?null:w;};
 const cyc=(arr,v,d)=>arr[(arr.indexOf(v)+d+arr.length)%arr.length];
 const onoff=v=>v?'On':'Off';
 /* LIVE SETTINGS: one definition feeds Settings > Display (lobby) AND Pause > Settings (in game). live:true = safe to change mid-round.
@@ -6473,7 +6537,7 @@ const modeOptions=()=>(curMode().options?curMode().options():[]);
 const lobbyRows=()=>(teamAvailable()?[ROW.style]:[]).concat(isTeam()?[ROW.game,ROW.thelp]:[ROW.game,ROW.length,ROW.rounds,ROW.cpu].concat(modeOptions().filter(o=>o.lobby),[ROW.screen,ROW.map]));   // grouped: GAME rows first, then DISPLAY
 const gameRows=()=>(teamAvailable()?[ROW.style]:[]).concat(isTeam()?[ROW.game]:[ROW.game,ROW.length,ROW.rounds,ROW.cpu].concat(modeOptions()));
 function optionsChanged(){   // changing shared options clears every Ready so nobody is rushed into a round they did not agree to
-  let any=false;for(const q of slots)if(q&&q.ready){q.ready=false;any=true;}
+  let any=false;for(const q of slots)if(q&&q.ready&&!(optLock&&optLock.p===q)){q.ready=false;any=true;}   // the chooser stays ready
   graceT=0;if(any){lobbyMsg='Round options changed: ready up again';lobbyMsgT=3;}
 }
 
@@ -6495,17 +6559,10 @@ function canReady(p){return p.nameSel!==nameOptions().length-1&&!nameTaken(p);}
 
 function lobbyNav(p,act){
   if(p.wheel){wheelNav(p,act);return;}
-  if(p.ready){if(act==='back'||act==='ok'){p.ready=false;graceT=0;}return;}   // un-ready cancels a pending start
+  if(p.ready){if(act==='back'||act==='ok'){p.ready=false;graceT=0;}else if(act==='up'||act==='down')openOptions(p);return;}
   const o=nameOptions();
-  if(act==='up'){leaveNameRow(p);p.row=Math.max(-lobbyRows().length,p.row-1);if(isTeam()&&p.row===1)p.row=0;return;}   // Team up has no per-player Level
+  if(act==='up'){leaveNameRow(p);p.row=Math.max(0,p.row-1);if(isTeam()&&p.row===1)p.row=0;return;}   // Team up has no per-player Level
   if(act==='down'){leaveNameRow(p);p.row=Math.min(2,p.row+1);if(isTeam()&&p.row===1)p.row=2;return;}
-  if(p.row<0){                                   // shared round options (the rows from lobbyRows())
-    const rows=lobbyRows(),r=rows[Math.max(0,p.row+rows.length)];
-    if(act==='left'){r.adj(-1);optionsChanged();}
-    else if(act==='right'||act==='ok'){r.adj(1);optionsChanged();}
-    else if(act==='back')p.row=0;
-    return;
-  }
   if(p.row===0){
     if(act==='left'||act==='right'){p.nameSel=(p.nameSel+(act==='left'?o.length-1:1))%o.length;applyNameSel(p);}
     else if(act==='ok'){if(p.nameSel===o.length-1)p.wheel={text:'',ch:0};else p.row=isTeam()?2:1;}
@@ -6539,16 +6596,17 @@ function finishWheel(p){
 }
 function lobbyTick(dt){
   if(lobbyMsgT>0)lobbyMsgT-=dt;
-  const nr=lobbyRows().length;for(const q of slots)if(q&&q.row<-nr)q.row=-nr;   // the mode changed and has fewer rows
+  for(const q of slots)if(q)q.row=clamp(q.row,0,2);
+  lockTick(dt);
   if(set.open)return;
   const j=slots.filter(Boolean);
-  if(j.length&&j.every(p=>p.ready&&!p.wheel&&canReady(p))){
+  if(j.length&&!optLock&&j.every(p=>p.ready&&!p.wheel&&canReady(p))){
     graceT+=dt;
     if(graceT>=GRACE_START){graceT=0;startRound();}
   }else graceT=0;
 }
 function toLobby(){
-  state='lobby';players=[];results=null;holdMsg='';firstFinT=null;roundSaved=false;set.open=false;graceT=0;
+  state='lobby';players=[];results=null;holdMsg='';firstFinT=null;roundSaved=false;set.open=false;graceT=0;optLock=null;optDone=false;
   for(const p of slots)if(p){p.ready=false;p.wheel=null;p.row=2;}
   if(IS_TOUCH&&!slotOf('touch'))joinDevice('touch');
   stopTeam();
@@ -6558,7 +6616,7 @@ function toLobby(){
 
 /* ---------- settings ---------- */
 const SET_CATS=['Game','Display','Players','Controls','Controllers','About'];
-function openSettings(dev){set.open=true;set.cat=0;set.focus='cat';set.cur=0;set.scroll=0;set.confirm=null;set.by=whoIs(dev);}
+function openSettings(dev){setIdle=0;set.open=true;set.cat=0;set.focus='cat';set.cur=0;set.scroll=0;set.confirm=null;set.by=whoIs(dev);}
 function closeSettings(){set.open=false;set.confirm=null;}
 function maxAI(){return MAX_PLAYERS-Math.max(1,slots.filter(Boolean).length);}
 function buildPanel(cat,maxW){
@@ -6594,6 +6652,8 @@ function buildPanel(cat,maxW){
     info('Controllers: stick or D-pad moves. A = OK and B = Back in menus. Start = pause during a round, Select = settings in the lobby.',THEME.info,13);
     info('Any key or button joins the lobby. Tab opens settings, Esc pauses, F3 toggles the debug overlay.',THEME.dim,13);
   }else if(name==='Controllers'){
+    item('Battery levels',navigator.hid?'Allow a controller':'Not supported',()=>testBattery(),'battery',false);
+    info(battery.msg||'Allow each controller once, with a mouse or Enter.',THEME.dim,13);
 const ps=pads();
     info(ps.length+' controller'+(ps.length===1?'':'s')+' active. Browsers only reveal a controller after its first button press, so press a button on each one.','#cfd8e3',13);
     info('Controllers have no serial number and identical models share an id. Stick a coloured sticker matching the player colour on each pad. Chrome and XInput commonly cap at 4 pads, so a 5th player may need Firefox, a DirectInput pad or the keyboard.','#9aa7b8',13);
@@ -6691,11 +6751,12 @@ function handleNav(dev,act){
   if(act==='debug'){CFG.debug=!CFG.debug;saveCfg();return;}
   if(capture)return;
   if(state==='lobby'){
-    if(set.open){settingsNav(dev,act);return;}
-    if(dev==='kb'){if(act==='settings')openSettings('kb');return;}
+    if(set.open){if(mayDriveSettings(dev))settingsNav(dev,act);return;}
+    if(dev==='kb'){if(act==='settings')if(claimSettings('kb'))openSettings('kb');return;}
     const p=slotOf(dev);
     if(p&&p.wheel){wheelNav(p,act);return;}
-    if(act==='settings'||act==='menu'){openSettings(dev);return;}
+    if(optLock&&optLock.p===p&&p){optionsNav(act);return;}
+    if(act==='settings'||act==='menu'){if(claimSettings(dev))openSettings(dev);return;}
     if(!p){joinDevice(dev);return;}
     lobbyNav(p,act);
   }else if(state==='count'||state==='play'){
@@ -6717,6 +6778,51 @@ cv.addEventListener('pointerdown',e=>{
   if(IS_TOUCH){if(state==='paused')resume();else if(state==='done'&&resAge>.9)advanceRound();}
 });
 
+/* Game options: the first player to press Ready chooses while the others get ready. OK = done; after that any ready player
+   can take the options with Up or Down. One at a time, and the countdown only runs while nobody is choosing. */
+const LOCK_IDLE=20,SET_IDLE=30;
+let optLock=null,optDone=false,autoChoose=true,setOwner=null,setIdle=0;   // optLock {p,cur,t}; setOwner = device that opened lobby Settings
+const lockName=()=>'P'+(optLock.p.slot+1);
+function sayLocked(){lobbyMsg=lockName()+' is choosing the game options';lobbyMsgT=2;}
+function openOptions(p){
+  if(optLock){if(optLock.p!==p)sayLocked();return;}
+  graceT=0;optLock={p,cur:0,t:0};
+}
+function closeOptions(done){optLock=null;graceT=0;if(done)optDone=true;}
+function changeOption(r,d){
+  const sig=()=>lobbyRows().map(x=>x.val()).join('|'),before=sig();
+  r.adj(d);
+  if(sig()!==before)optionsChanged();   // nobody starts a round they did not agree to
+}
+function optionsNav(act){
+  const rows=lobbyRows(),n=rows.length;optLock.t=0;optLock.cur=Math.min(optLock.cur,n-1);
+  if(act==='up')optLock.cur=(optLock.cur+n-1)%n;
+  else if(act==='down')optLock.cur=(optLock.cur+1)%n;
+  else if(act==='left'||act==='right')changeOption(rows[optLock.cur],act==='left'?-1:1);
+  else if(act==='ok')closeOptions(true);
+  else if(act==='back'){optLock.p.ready=false;closeOptions();}
+}
+const gone=dev=>String(dev).startsWith('pad:')&&!findPad(dev);
+function lockTick(dt){
+  if(optLock){
+    const p=optLock.p;optLock.t+=dt;
+    if(optLock.t>LOCK_IDLE)closeOptions(true);
+    else if(slots[p.slot]!==p||!p.ready||gone(p.dev))closeOptions();
+  }
+  if(!optLock&&!optDone&&autoChoose&&!set.open){const p=slots.find(q=>q&&q.ready&&!gone(q.dev));if(p)openOptions(p);}   // first ready, or next in line
+  if(set.open)setIdle+=dt;
+}
+/* lobby Settings follows the same rule: only whoever opened it can drive it (any keyboard set counts as the keyboard) */
+function claimSettings(dev){
+  if(optLock&&optLock.p.dev!==dev&&!(dev==='kb'&&optLock.p.dev.startsWith('kb'))){sayLocked();return false;}
+  closeOptions();setOwner=dev;setIdle=0;return true;
+}
+function mayDriveSettings(dev){
+  const o=String(setOwner);
+  const ok=o==='null'||o==='mouse'||o===dev||(o.startsWith('kb')&&dev.startsWith('kb'))||gone(o)||setIdle>SET_IDLE;
+  if(ok){if(o!==dev&&!o.startsWith('kb')&&o!=='mouse')setOwner=dev;setIdle=0;}
+  return ok;
+}
 /* ---------- round setup ---------- */
 function startRound(next){   // next=true: another round of the same series (keeps totals)
   const hum=slots.filter(Boolean);
@@ -7382,14 +7488,15 @@ function drawPlayer(p,cx,y0,colW,bh,sz,rh){
   const rows=[
     {ri:0,k:'Name',v:newName?'+ New':(p.name||'Guest'),adj:true,fn:()=>{leaveNameRow(p);p.row=0;}},
     {ri:1,k:'Level',v:LEVELS[p.lv].name,adj:true,fn:()=>{leaveNameRow(p);p.row=1;p.lv=(p.lv+1)%LEVELS.length;}},
-    {ri:2,k:'Ready',v:p.ready?'READY!':'not yet',adj:false,col:p.ready?THEME.go:'#888',fn:()=>{leaveNameRow(p);p.row=2;if(p.ready){p.ready=false;graceT=0;}else if(canReady(p)){p.ready=true;graceT=0;}}}].filter(r=>!(team&&r.ri===1));
+    {ri:2,k:'Ready',v:optLock&&optLock.p===p?'choosing':p.ready?'READY!':'not yet',adj:false,col:p.ready?THEME.go:'#888',fn:()=>{leaveNameRow(p);p.row=2;if(p.ready){p.ready=false;graceT=0;}else if(canReady(p)){p.ready=true;graceT=0;}}}].filter(r=>!(team&&r.ri===1));
   rows.forEach((r,i)=>{
     const y=y0+76+i*rh;
     menuRow(cx,y,r.k,r.v,{sz,sel:hl&&p.row===r.ri,adj:r.adj,col:r.col});
     lhit(cx-colW/2,y-sz,colW,rh,r.fn);
   });
   const ny=y0+76+rows.length*rh;
-  if(nameTaken(p))txt('that name is already in use',cx,ny,12,THEME.bad,'center',false);
+  if(p.ready&&!optLock)txt('Up/Down: change game options',cx,ny,12,THEME.go,'center',false);
+  else if(nameTaken(p))txt('that name is already in use',cx,ny,12,THEME.bad,'center',false);
   else if(team)wrapLines((CFG.style==='play'?'Playground games have no levels: everybody joins in together.':'Team games have no levels: everybody plays together and helps each other.'),colW-16,12).slice(0,3).forEach((l,i)=>txt(l,cx,ny+i*15,12,'#aab6c6','center',false));
   else if(hl&&p.row===1)wrapLines(LEVELS[p.lv].desc,colW-16,12).slice(0,3).forEach((l,i)=>txt(l,cx,ny+i*15,12,'#aab6c6','center',false));
 }
@@ -7412,14 +7519,27 @@ function drawPadIcon(x,y,w,color,solid){
   ctx.beginPath();ctx.arc(x+w*.66,y+h*.5,w*.05,0,7);ctx.arc(x+w*.78,y+h*.38,w*.05,0,7);ctx.fill();
   ctx.restore();
 }
+function drawBatteryPad(x,y,w,color,level,pressed){
+  const h=w*.62,f=level==null?1:Math.max(.12,level);
+  ctx.save();padShape(x,y,w);ctx.fillStyle='rgba(0,0,0,.45)';ctx.fill();
+  ctx.save();ctx.clip();ctx.globalAlpha=level==null?.35:1;ctx.fillStyle=level!=null&&level<=.25?THEME.bad:color;ctx.fillRect(x,y+h*(1-f),w,h*f);ctx.restore();
+  padShape(x,y,w);if(!pressed&&ctx.setLineDash)ctx.setLineDash([3,3]);ctx.strokeStyle=color;ctx.lineWidth=2;ctx.stroke();ctx.restore();
+  if(level==null)txt('?',x+w/2,y+h*.62,13,'#fff','center');
+}
 function drawPadIcons(){
   const w=38,gap=8;let x=VW-12-w;
-  for(const p of pads()){
+  const icon=(color,level,pressed,label)=>{if(x<8)return;drawBatteryPad(x,12,w,color,level,pressed);if(label)txt(label,x+w/2,12+w*.62+16,11,color,'center');x-=w+gap;};
+  const seen=pads();
+  for(const p of seen){
     const pl=slotOf(padId(p));
-    drawPadIcon(x,12,w,pl?COLORS[pl.slot]:'#fff',!!pl);
-    if(pl)txt('P'+(pl.slot+1),x+w/2,12+w*.62+16,12,COLORS[pl.slot],'center');
-    x-=w+gap;if(x<8)break;
+    icon(pl?COLORS[pl.slot]:'#9aa0a6',levelOf(padBattery(p)),true,pl?'P'+(pl.slot+1):(state==='lobby'?'press':'join'));
   }
+  const left=seen.map(p=>String(p.id).toLowerCase());   // allowed controllers that have not pressed anything yet
+  battery.devs.forEach((s,dv)=>{
+    const h=n=>n.toString(16).padStart(4,'0'),k=left.findIndex(id=>id.includes(h(dv.vendorId))&&id.includes(h(dv.productId)));
+    if(k>=0){left.splice(k,1);return;}
+    icon('#9aa0a6',levelOf(s.level),false,'press');
+  });
 }
 /* Before anyone joins: only the join heading and the control help. The round options (Game, Length, Rounds, Screen, Map, CPU players, mode options)
    and the player tiles appear once the first player joins. Colours: heading go, Keyboard N = player colour N, controller = link, note = dim. */
@@ -7497,15 +7617,18 @@ function drawLobbyOptions(y,compact,j){
   groups.forEach(g=>{
     txt(g.name,bx+8,yy+hh*.7,compact?11:12,THEME.label,'left',false);ctx.fillStyle='rgba(255,255,255,.18)';ctx.fillRect(bx+8+(g.name.length*9)+8,yy+hh*.55,listW-(g.name.length*9)-24,1);yy+=hh;
     for(const {r,i} of g.rows){
-      const here=j.filter(p=>!p.ready&&!p.wheel&&p.row===i-LR.length),sel=here.length>0,changed=r.def&&!r.def();
+      const here=optLock&&optLock.cur===i?[optLock.p]:[],sel=here.length>0,changed=r.def&&!r.def();
       txt((sel?'▶ ':'')+r.label,labX,yy+rh*.72,sz,sel?'#fff':THEME.label,'right');
       txt((sel?'◀ ':'')+r.val()+(sel?' ▶':'')+(changed?' •':''),valX,yy+rh*.72,sz,sel?THEME.title:'#fff','left');
       ctx.font='bold '+sz+'px system-ui,sans-serif';const lw=ctx.measureText((sel?'▶ ':'')+r.label).width;
       here.forEach((p,k)=>drawBadge(labX-lw-16-k*18,yy+rh*.45,sz*.3,{color:COLORS[p.slot],ci:p.slot},{map:true}));   // whose cursor is on this row
       if(sel&&!lobbyDesc)lobbyDesc=(typeof r.note==='function'?r.note():r.note)||'';
-      hits.push({x:bx,y:yy,w:listW,h:rh,fn:()=>{r.adj(1);optionsChanged();}});
+      hits.push({x:bx,y:yy,w:listW,h:rh,fn:()=>{if(optLock&&optLock.p.dev!=='touch')sayLocked();else changeOption(r,1);}});
       yy+=rh;}
   });
+  if(optLock){txt(lockName()+' is choosing  ·  Up/Down pick  ·  Left/Right change  ·  OK = done',bx+listW/2,yy+14,13,COLORS[optLock.p.slot],'center',false);
+    const ty=yy;hits.push({x:bx,y:ty,w:listW,h:20,fn:()=>{if(optLock&&optLock.p.dev==='touch')closeOptions(true);}});yy+=20;}
+  if(isTeam()){rrect(bx,yy+2,listW,22,8,'#ffd23f','#243050',2);txt('Team up: each player’s difficulty level has no effect',bx+listW/2,yy+18,13,'#243050','center',false);yy+=28;}
   let bottom=yy;   // the rows have advanced yy: it is the bottom of the list
   if(showCard)bottom=Math.max(yy,y+drawPreviewCard(bx+listW+20,y,cardW,listH,compact));
   return bottom+(compact?6:12);
@@ -7564,10 +7687,10 @@ function drawLobbyFooter(cx,j){
   const np=pads().length;
   txt(buildLabel(),12,VH-12,12,'#888','left',false);
   txt('Tab / Select = settings   ·   '+np+' controller'+(np===1?'':'s')+' active',VW-12,VH-12-(VW<640?16:0),13,THEME.hint,'right',false);
-  hits.push({x:VW-340,y:VH-32,w:340,h:32,fn:()=>openSettings('mouse')});
+  hits.push({x:VW-340,y:VH-32,w:340,h:32,fn:()=>{if(claimSettings('mouse'))openSettings('mouse');}});
   if(IS_TOUCH&&j.length){
     rrect(cx-90,VH-64,180,44,12,THEME.go);txt('START',cx,VH-34,24,'#06240f','center',false);
-    hits.push({x:cx-90,y:VH-64,w:180,h:44,fn:()=>startRound()});
+    hits.push({x:cx-90,y:VH-64,w:180,h:44,fn:()=>{if(optLock)sayLocked();else startRound();}});
   }
 }
 /* ONE renderer for the lobby settings and the in-game (pause) settings, so both look identical:
@@ -7726,6 +7849,34 @@ function drawCapture(){
   txt('step '+(capture.step+1)+' of '+BIND_STEPS.length+'   ·   Esc cancels',cx,VH*.45+100,15,THEME.hint,'center',false);
   if(capture.msg)txt(capture.msg,cx,VH*.45+136,18,THEME.bad,'center',false);
 }
+
+function padShape(x,y,w){
+  const h=w*.62;ctx.beginPath();ctx.moveTo(x+w*.22,y);ctx.lineTo(x+w*.78,y);
+  ctx.quadraticCurveTo(x+w*.9,y,x+w*.95,y+h*.5);ctx.quadraticCurveTo(x+w,y+h*.95,x+w*.86,y+h);ctx.quadraticCurveTo(x+w*.74,y+h*1.02,x+w*.66,y+h*.78);
+  ctx.lineTo(x+w*.34,y+h*.78);ctx.quadraticCurveTo(x+w*.26,y+h*1.02,x+w*.14,y+h);ctx.quadraticCurveTo(x,y+h*.95,x+w*.05,y+h*.5);ctx.quadraticCurveTo(x+w*.1,y,x+w*.22,y);ctx.closePath();
+}
+/* "Full screen" pill: slides in at the top when the mouse leaves the game or touches the top edge. Browsers require a click to enter. */
+(function(){
+  const root=typeof document!=='undefined'&&document.documentElement;
+  if(!root||!root.requestFullscreen||!document.body||!document.body.appendChild)return;
+  const b=document.createElement('button');b.textContent='⛶ Full screen';b.type='button';
+  b.style.cssText='position:fixed;left:50%;top:10px;transform:translateX(-50%);z-index:9;display:none;box-sizing:border-box;padding:0 18px;line-height:1;border-radius:20px;border:1px solid #ffd23f;background:rgba(0,0,0,.8);color:#fff;font:bold 15px system-ui,sans-serif;cursor:pointer';
+  document.body.appendChild(b);
+  const full=()=>!!document.fullscreenElement||innerHeight>=screen.height-1;   // second test covers F11
+  let timer=0;
+  // equal space above and below: centred between the top of the page and the top of the lobby title's capitals (same sums as the lobby drawing)
+  const place=()=>{
+    const compact=VH<640,y=Math.max(compact?34:46,VH*(compact?.09:.13)),size=Math.min(64,VW/10,compact?44:64);
+    const titleTop=y-size*.8,h=clamp(titleTop*.55,20,38);
+    Object.assign(b.style,{top:Math.max(0,(titleTop-h)/2)+'px',height:h+'px',fontSize:Math.max(12,Math.min(15,h*.5))+'px'});
+  };
+  const hide=()=>{b.style.display='none';};
+  const show=()=>{if(full())return;place();b.style.display='block';clearTimeout(timer);timer=setTimeout(hide,4000);};
+  root.addEventListener('mouseleave',show);
+  addEventListener('mousemove',e=>{if(e.clientY<8)show();});
+  b.onclick=()=>{b.blur();hide();root.requestFullscreen().catch(()=>{});};
+  document.addEventListener('fullscreenchange',hide);
+})();
 /* ---------- main loop and start-up (keep start-up calls here, last) ---------- */
 function frame(ts){
   const dt0=Math.min(.1,(ts-last)/1000||0);last=ts;animClock+=dt0;

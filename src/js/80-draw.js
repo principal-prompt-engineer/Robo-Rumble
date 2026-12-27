@@ -193,14 +193,15 @@ function drawPlayer(p,cx,y0,colW,bh,sz,rh){
   const rows=[
     {ri:0,k:'Name',v:newName?'+ New':(p.name||'Guest'),adj:true,fn:()=>{leaveNameRow(p);p.row=0;}},
     {ri:1,k:'Level',v:LEVELS[p.lv].name,adj:true,fn:()=>{leaveNameRow(p);p.row=1;p.lv=(p.lv+1)%LEVELS.length;}},
-    {ri:2,k:'Ready',v:p.ready?'READY!':'not yet',adj:false,col:p.ready?THEME.go:'#888',fn:()=>{leaveNameRow(p);p.row=2;if(p.ready){p.ready=false;graceT=0;}else if(canReady(p)){p.ready=true;graceT=0;}}}].filter(r=>!(team&&r.ri===1));
+    {ri:2,k:'Ready',v:optLock&&optLock.p===p?'choosing':p.ready?'READY!':'not yet',adj:false,col:p.ready?THEME.go:'#888',fn:()=>{leaveNameRow(p);p.row=2;if(p.ready){p.ready=false;graceT=0;}else if(canReady(p)){p.ready=true;graceT=0;}}}].filter(r=>!(team&&r.ri===1));
   rows.forEach((r,i)=>{
     const y=y0+76+i*rh;
     menuRow(cx,y,r.k,r.v,{sz,sel:hl&&p.row===r.ri,adj:r.adj,col:r.col});
     lhit(cx-colW/2,y-sz,colW,rh,r.fn);
   });
   const ny=y0+76+rows.length*rh;
-  if(nameTaken(p))txt('that name is already in use',cx,ny,12,THEME.bad,'center',false);
+  if(p.ready&&!optLock)txt('Up/Down: change game options',cx,ny,12,THEME.go,'center',false);
+  else if(nameTaken(p))txt('that name is already in use',cx,ny,12,THEME.bad,'center',false);
   else if(team)wrapLines((CFG.style==='play'?'Playground games have no levels: everybody joins in together.':'Team games have no levels: everybody plays together and helps each other.'),colW-16,12).slice(0,3).forEach((l,i)=>txt(l,cx,ny+i*15,12,'#aab6c6','center',false));
   else if(hl&&p.row===1)wrapLines(LEVELS[p.lv].desc,colW-16,12).slice(0,3).forEach((l,i)=>txt(l,cx,ny+i*15,12,'#aab6c6','center',false));
 }
@@ -223,14 +224,27 @@ function drawPadIcon(x,y,w,color,solid){
   ctx.beginPath();ctx.arc(x+w*.66,y+h*.5,w*.05,0,7);ctx.arc(x+w*.78,y+h*.38,w*.05,0,7);ctx.fill();
   ctx.restore();
 }
+function drawBatteryPad(x,y,w,color,level,pressed){
+  const h=w*.62,f=level==null?1:Math.max(.12,level);
+  ctx.save();padShape(x,y,w);ctx.fillStyle='rgba(0,0,0,.45)';ctx.fill();
+  ctx.save();ctx.clip();ctx.globalAlpha=level==null?.35:1;ctx.fillStyle=level!=null&&level<=.25?THEME.bad:color;ctx.fillRect(x,y+h*(1-f),w,h*f);ctx.restore();
+  padShape(x,y,w);if(!pressed&&ctx.setLineDash)ctx.setLineDash([3,3]);ctx.strokeStyle=color;ctx.lineWidth=2;ctx.stroke();ctx.restore();
+  if(level==null)txt('?',x+w/2,y+h*.62,13,'#fff','center');
+}
 function drawPadIcons(){
   const w=38,gap=8;let x=VW-12-w;
-  for(const p of pads()){
+  const icon=(color,level,pressed,label)=>{if(x<8)return;drawBatteryPad(x,12,w,color,level,pressed);if(label)txt(label,x+w/2,12+w*.62+16,11,color,'center');x-=w+gap;};
+  const seen=pads();
+  for(const p of seen){
     const pl=slotOf(padId(p));
-    drawPadIcon(x,12,w,pl?COLORS[pl.slot]:'#fff',!!pl);
-    if(pl)txt('P'+(pl.slot+1),x+w/2,12+w*.62+16,12,COLORS[pl.slot],'center');
-    x-=w+gap;if(x<8)break;
+    icon(pl?COLORS[pl.slot]:'#9aa0a6',levelOf(padBattery(p)),true,pl?'P'+(pl.slot+1):(state==='lobby'?'press':'join'));
   }
+  const left=seen.map(p=>String(p.id).toLowerCase());   // allowed controllers that have not pressed anything yet
+  battery.devs.forEach((s,dv)=>{
+    const h=n=>n.toString(16).padStart(4,'0'),k=left.findIndex(id=>id.includes(h(dv.vendorId))&&id.includes(h(dv.productId)));
+    if(k>=0){left.splice(k,1);return;}
+    icon('#9aa0a6',levelOf(s.level),false,'press');
+  });
 }
 /* Before anyone joins: only the join heading and the control help. The round options (Game, Length, Rounds, Screen, Map, CPU players, mode options)
    and the player tiles appear once the first player joins. Colours: heading go, Keyboard N = player colour N, controller = link, note = dim. */
@@ -308,15 +322,18 @@ function drawLobbyOptions(y,compact,j){
   groups.forEach(g=>{
     txt(g.name,bx+8,yy+hh*.7,compact?11:12,THEME.label,'left',false);ctx.fillStyle='rgba(255,255,255,.18)';ctx.fillRect(bx+8+(g.name.length*9)+8,yy+hh*.55,listW-(g.name.length*9)-24,1);yy+=hh;
     for(const {r,i} of g.rows){
-      const here=j.filter(p=>!p.ready&&!p.wheel&&p.row===i-LR.length),sel=here.length>0,changed=r.def&&!r.def();
+      const here=optLock&&optLock.cur===i?[optLock.p]:[],sel=here.length>0,changed=r.def&&!r.def();
       txt((sel?'▶ ':'')+r.label,labX,yy+rh*.72,sz,sel?'#fff':THEME.label,'right');
       txt((sel?'◀ ':'')+r.val()+(sel?' ▶':'')+(changed?' •':''),valX,yy+rh*.72,sz,sel?THEME.title:'#fff','left');
       ctx.font='bold '+sz+'px system-ui,sans-serif';const lw=ctx.measureText((sel?'▶ ':'')+r.label).width;
       here.forEach((p,k)=>drawBadge(labX-lw-16-k*18,yy+rh*.45,sz*.3,{color:COLORS[p.slot],ci:p.slot},{map:true}));   // whose cursor is on this row
       if(sel&&!lobbyDesc)lobbyDesc=(typeof r.note==='function'?r.note():r.note)||'';
-      hits.push({x:bx,y:yy,w:listW,h:rh,fn:()=>{r.adj(1);optionsChanged();}});
+      hits.push({x:bx,y:yy,w:listW,h:rh,fn:()=>{if(optLock&&optLock.p.dev!=='touch')sayLocked();else changeOption(r,1);}});
       yy+=rh;}
   });
+  if(optLock){txt(lockName()+' is choosing  ·  Up/Down pick  ·  Left/Right change  ·  OK = done',bx+listW/2,yy+14,13,COLORS[optLock.p.slot],'center',false);
+    const ty=yy;hits.push({x:bx,y:ty,w:listW,h:20,fn:()=>{if(optLock&&optLock.p.dev==='touch')closeOptions(true);}});yy+=20;}
+  if(isTeam()){rrect(bx,yy+2,listW,22,8,'#ffd23f','#243050',2);txt('Team up: each player’s difficulty level has no effect',bx+listW/2,yy+18,13,'#243050','center',false);yy+=28;}
   let bottom=yy;   // the rows have advanced yy: it is the bottom of the list
   if(showCard)bottom=Math.max(yy,y+drawPreviewCard(bx+listW+20,y,cardW,listH,compact));
   return bottom+(compact?6:12);
@@ -375,10 +392,10 @@ function drawLobbyFooter(cx,j){
   const np=pads().length;
   txt(buildLabel(),12,VH-12,12,'#888','left',false);
   txt('Tab / Select = settings   ·   '+np+' controller'+(np===1?'':'s')+' active',VW-12,VH-12-(VW<640?16:0),13,THEME.hint,'right',false);
-  hits.push({x:VW-340,y:VH-32,w:340,h:32,fn:()=>openSettings('mouse')});
+  hits.push({x:VW-340,y:VH-32,w:340,h:32,fn:()=>{if(claimSettings('mouse'))openSettings('mouse');}});
   if(IS_TOUCH&&j.length){
     rrect(cx-90,VH-64,180,44,12,THEME.go);txt('START',cx,VH-34,24,'#06240f','center',false);
-    hits.push({x:cx-90,y:VH-64,w:180,h:44,fn:()=>startRound()});
+    hits.push({x:cx-90,y:VH-64,w:180,h:44,fn:()=>{if(optLock)sayLocked();else startRound();}});
   }
 }
 /* ONE renderer for the lobby settings and the in-game (pause) settings, so both look identical:
@@ -536,4 +553,10 @@ function drawCapture(){
   txt(st[1].toUpperCase(),cx,VH*.45+60,64,THEME.text,'center');
   txt('step '+(capture.step+1)+' of '+BIND_STEPS.length+'   ·   Esc cancels',cx,VH*.45+100,15,THEME.hint,'center',false);
   if(capture.msg)txt(capture.msg,cx,VH*.45+136,18,THEME.bad,'center',false);
+}
+
+function padShape(x,y,w){
+  const h=w*.62;ctx.beginPath();ctx.moveTo(x+w*.22,y);ctx.lineTo(x+w*.78,y);
+  ctx.quadraticCurveTo(x+w*.9,y,x+w*.95,y+h*.5);ctx.quadraticCurveTo(x+w,y+h*.95,x+w*.86,y+h);ctx.quadraticCurveTo(x+w*.74,y+h*1.02,x+w*.66,y+h*.78);
+  ctx.lineTo(x+w*.34,y+h*.78);ctx.quadraticCurveTo(x+w*.26,y+h*1.02,x+w*.14,y+h);ctx.quadraticCurveTo(x,y+h*.95,x+w*.05,y+h*.5);ctx.quadraticCurveTo(x+w*.1,y,x+w*.22,y);ctx.closePath();
 }

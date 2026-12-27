@@ -49,7 +49,7 @@ const modeOptions=()=>(curMode().options?curMode().options():[]);
 const lobbyRows=()=>(teamAvailable()?[ROW.style]:[]).concat(isTeam()?[ROW.game,ROW.thelp]:[ROW.game,ROW.length,ROW.rounds,ROW.cpu].concat(modeOptions().filter(o=>o.lobby),[ROW.screen,ROW.map]));   // grouped: GAME rows first, then DISPLAY
 const gameRows=()=>(teamAvailable()?[ROW.style]:[]).concat(isTeam()?[ROW.game]:[ROW.game,ROW.length,ROW.rounds,ROW.cpu].concat(modeOptions()));
 function optionsChanged(){   // changing shared options clears every Ready so nobody is rushed into a round they did not agree to
-  let any=false;for(const q of slots)if(q&&q.ready){q.ready=false;any=true;}
+  let any=false;for(const q of slots)if(q&&q.ready&&!(optLock&&optLock.p===q)){q.ready=false;any=true;}   // the chooser stays ready
   graceT=0;if(any){lobbyMsg='Round options changed: ready up again';lobbyMsgT=3;}
 }
 
@@ -71,17 +71,10 @@ function canReady(p){return p.nameSel!==nameOptions().length-1&&!nameTaken(p);}
 
 function lobbyNav(p,act){
   if(p.wheel){wheelNav(p,act);return;}
-  if(p.ready){if(act==='back'||act==='ok'){p.ready=false;graceT=0;}return;}   // un-ready cancels a pending start
+  if(p.ready){if(act==='back'||act==='ok'){p.ready=false;graceT=0;}else if(act==='up'||act==='down')openOptions(p);return;}
   const o=nameOptions();
-  if(act==='up'){leaveNameRow(p);p.row=Math.max(-lobbyRows().length,p.row-1);if(isTeam()&&p.row===1)p.row=0;return;}   // Team up has no per-player Level
+  if(act==='up'){leaveNameRow(p);p.row=Math.max(0,p.row-1);if(isTeam()&&p.row===1)p.row=0;return;}   // Team up has no per-player Level
   if(act==='down'){leaveNameRow(p);p.row=Math.min(2,p.row+1);if(isTeam()&&p.row===1)p.row=2;return;}
-  if(p.row<0){                                   // shared round options (the rows from lobbyRows())
-    const rows=lobbyRows(),r=rows[Math.max(0,p.row+rows.length)];
-    if(act==='left'){r.adj(-1);optionsChanged();}
-    else if(act==='right'||act==='ok'){r.adj(1);optionsChanged();}
-    else if(act==='back')p.row=0;
-    return;
-  }
   if(p.row===0){
     if(act==='left'||act==='right'){p.nameSel=(p.nameSel+(act==='left'?o.length-1:1))%o.length;applyNameSel(p);}
     else if(act==='ok'){if(p.nameSel===o.length-1)p.wheel={text:'',ch:0};else p.row=isTeam()?2:1;}
@@ -115,16 +108,17 @@ function finishWheel(p){
 }
 function lobbyTick(dt){
   if(lobbyMsgT>0)lobbyMsgT-=dt;
-  const nr=lobbyRows().length;for(const q of slots)if(q&&q.row<-nr)q.row=-nr;   // the mode changed and has fewer rows
+  for(const q of slots)if(q)q.row=clamp(q.row,0,2);
+  lockTick(dt);
   if(set.open)return;
   const j=slots.filter(Boolean);
-  if(j.length&&j.every(p=>p.ready&&!p.wheel&&canReady(p))){
+  if(j.length&&!optLock&&j.every(p=>p.ready&&!p.wheel&&canReady(p))){
     graceT+=dt;
     if(graceT>=GRACE_START){graceT=0;startRound();}
   }else graceT=0;
 }
 function toLobby(){
-  state='lobby';players=[];results=null;holdMsg='';firstFinT=null;roundSaved=false;set.open=false;graceT=0;
+  state='lobby';players=[];results=null;holdMsg='';firstFinT=null;roundSaved=false;set.open=false;graceT=0;optLock=null;optDone=false;
   for(const p of slots)if(p){p.ready=false;p.wheel=null;p.row=2;}
   if(IS_TOUCH&&!slotOf('touch'))joinDevice('touch');
   stopTeam();
@@ -134,7 +128,7 @@ function toLobby(){
 
 /* ---------- settings ---------- */
 const SET_CATS=['Game','Display','Players','Controls','Controllers','About'];
-function openSettings(dev){set.open=true;set.cat=0;set.focus='cat';set.cur=0;set.scroll=0;set.confirm=null;set.by=whoIs(dev);}
+function openSettings(dev){setIdle=0;set.open=true;set.cat=0;set.focus='cat';set.cur=0;set.scroll=0;set.confirm=null;set.by=whoIs(dev);}
 function closeSettings(){set.open=false;set.confirm=null;}
 function maxAI(){return MAX_PLAYERS-Math.max(1,slots.filter(Boolean).length);}
 function buildPanel(cat,maxW){
@@ -170,6 +164,8 @@ function buildPanel(cat,maxW){
     info('Controllers: stick or D-pad moves. A = OK and B = Back in menus. Start = pause during a round, Select = settings in the lobby.',THEME.info,13);
     info('Any key or button joins the lobby. Tab opens settings, Esc pauses, F3 toggles the debug overlay.',THEME.dim,13);
   }else if(name==='Controllers'){
+    item('Battery levels',navigator.hid?'Allow a controller':'Not supported',()=>testBattery(),'battery',false);
+    info(battery.msg||'Allow each controller once, with a mouse or Enter.',THEME.dim,13);
 const ps=pads();
     info(ps.length+' controller'+(ps.length===1?'':'s')+' active. Browsers only reveal a controller after its first button press, so press a button on each one.','#cfd8e3',13);
     info('Controllers have no serial number and identical models share an id. Stick a coloured sticker matching the player colour on each pad. Chrome and XInput commonly cap at 4 pads, so a 5th player may need Firefox, a DirectInput pad or the keyboard.','#9aa7b8',13);
@@ -267,11 +263,12 @@ function handleNav(dev,act){
   if(act==='debug'){CFG.debug=!CFG.debug;saveCfg();return;}
   if(capture)return;
   if(state==='lobby'){
-    if(set.open){settingsNav(dev,act);return;}
-    if(dev==='kb'){if(act==='settings')openSettings('kb');return;}
+    if(set.open){if(mayDriveSettings(dev))settingsNav(dev,act);return;}
+    if(dev==='kb'){if(act==='settings')if(claimSettings('kb'))openSettings('kb');return;}
     const p=slotOf(dev);
     if(p&&p.wheel){wheelNav(p,act);return;}
-    if(act==='settings'||act==='menu'){openSettings(dev);return;}
+    if(optLock&&optLock.p===p&&p){optionsNav(act);return;}
+    if(act==='settings'||act==='menu'){if(claimSettings(dev))openSettings(dev);return;}
     if(!p){joinDevice(dev);return;}
     lobbyNav(p,act);
   }else if(state==='count'||state==='play'){

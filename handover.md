@@ -356,3 +356,6 @@ Tests 112 / 150 / 328 and browser pass (tests set `autoChoose=false` or open the
 
 ## 34. Icons (v25)
 `icon-64.png` and `icon-192.png` (robot face cut from `art/logo.png`) sit beside the built HTML; links are in `src/index.html`. Upload all three to the same Pages folder in ONE commit. Build with `TZ=Australia/Hobart` for the stamp. Pages URL not known yet, so no `og:image`.
+
+## 35. v26: Beach Dig
+`beachdig` (`tt/89m-dig.js`, code-drawn; not the older `dig` = Dig for Treasure). Seven columns, five layers, 3 presses a layer; a column can be at most one layer below its neighbours. To tune: `DIG_N`, `DIG_D`, `DIG_HITS`. Tests 112 / 150 / 332, browser passed. Not played by people.

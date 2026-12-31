@@ -14,8 +14,8 @@ let bad=0;const ok=(c,m)=>{console.log((c?'ok  : ':'FAIL: ')+m);if(!c){bad++;pro
   const p=await ctxb.newPage(),errs=[];p.on('pageerror',e=>errs.push(e.message));p.on('console',m=>{if(m.type()==='error')errs.push(m.text());});
   await p.goto(file);await p.waitForTimeout(1500);await p.evaluate(()=>{autoChoose=false;});
   const ev=(f,a)=>p.evaluate(f,a),st=()=>ev(()=>state);
-  ok(await ev(()=>typeof TT==='object'&&TT.GAMES.length===53),'Team Time loaded: thirty-seven team games + fourteen playground games in one namespace');
-  ok(await ev(()=>Object.keys(ART.img).filter(k=>k.startsWith('lvl_tt_')).length===56),'pictures for all 51 games, Surprise me! and the two playlists are embedded');
+  ok(await ev(()=>typeof TT==='object'&&TT.GAMES.length===54),'Team Time loaded: thirty-seven team games + fourteen playground games in one namespace');
+  ok(await ev(()=>Object.keys(ART.img).filter(k=>k.startsWith('lvl_tt_')).length===57),'pictures for all 51 games, Surprise me! and the two playlists are embedded');
   await p.screenshot({path:out+'/00-prejoin.png'});
   // join: keyboard 1 (arrows, Enter) and keyboard 2 (WASD, Space)
   await p.keyboard.press('Enter');await p.keyboard.press('Space');await p.waitForTimeout(200);

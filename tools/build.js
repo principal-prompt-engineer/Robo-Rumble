@@ -116,6 +116,7 @@ const ART_KEYS = {
   lvl_tt_tightrope: 'lvl_tt_tightrope',
   lvl_tt_bunny: 'lvl_tt_bunny',
   lvl_tt_beachdig: 'lvl_tt_beachdig',
+  lvl_tt_fireworks: 'lvl_tt_fireworks',
   lvl_tt_delivery: 'lvl_tt_delivery',
   lvl_tt_sub: 'lvl_tt_sub',
   lvl_tt_mission: 'lvl_tt_mission',

@@ -359,3 +359,9 @@ Tests 112 / 150 / 328 and browser pass (tests set `autoChoose=false` or open the
 
 ## 35. v26: Beach Dig
 `beachdig` (`tt/89m-dig.js`, code-drawn; not the older `dig` = Dig for Treasure). Seven columns, five layers, 3 presses a layer; a column can be at most one layer below its neighbours. To tune: `DIG_N`, `DIG_D`, `DIG_HITS`. Tests 112 / 150 / 332, browser passed. Not played by people.
+
+## 36. v27: Fireworks Factory
+`fireworks` (`tt/89n-fireworks.js`). Four rounds: peony, heart, gold willow ring + inner second bang, then own mini shells with a replay. Burst = star positions scaled outward. Kept at shape/colour level on purpose: no compositions or construction steps. Fuse auto-lights after 9 s. Tests 112 / 150 / 336, browser passed. Not played by people. The full browser test is close to 300 s: run it alone.
+
+## 37. v28: Fireworks Factory rebuilt
+Replaces section 36. Seven parts in order (shell half, colour stars, burst charge, other half, paper, fuse, lift charge); everyone carries them, single parts rotate between players (anyone after 12 s). Four shells: peony, heart, two-break willow then green, giant chrysanthemum plus replay. Burst is many code-drawn sparks shaped by where the stars were put. Cartoon parts only, no mixtures or amounts. Tests 112 / 150 / 336, browser passed. Not played by people.
